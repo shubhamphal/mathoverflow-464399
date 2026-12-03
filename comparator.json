@@ -1,0 +1,21 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Mathoverflow464399.smooth_counterexample_all_lambda",
+    "Mathoverflow464399.mathoverflow_464399",
+    "Mathoverflow464399.harmonic_posPart_counterexample_all_lambda",
+    "Mathoverflow464399.first_upcrossing_measure_le",
+    "Mathoverflow464399.first_upcrossing_const_duality",
+    "Mathoverflow464399.radial_subharmonic_upcrossing_le",
+    "Mathoverflow464399.convex_subharmonic_upcrossing_le",
+    "Mathoverflow464399.constant_one_sharp",
+    "Mathoverflow464399.kakutani_walk_upcrossing_le"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

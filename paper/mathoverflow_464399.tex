@@ -1,0 +1,1154 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[expansion=false]{microtype}
+\usepackage[margin=1.05in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage[hidelinks,bookmarks=false]{hyperref}
+
+\raggedbottom
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{question}[theorem]{Question}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\D}{\mathbb{D}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\T}{\mathbb{T}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\RePart}{\mathrm{Re}\,}
+\newcommand{\ImPart}{\mathrm{Im}\,}
+\newcommand{\Log}{\mathrm{Log}}
+\newcommand{\leandecl}[2]{{\def\_{\textunderscore\allowbreak}\texttt{#1}} (\texttt{\#L#2})}
+
+\title[Radial Upcrossing Inequalities for Subharmonic Functions]{Radial Upcrossing Inequalities for Nonnegative Subharmonic Functions on the Unit Disc}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 31A05; Secondary 42B25, 60G42, 60G46}
+\keywords{Subharmonic functions, Doob upcrossing inequality, Poisson kernel, radial maximal operator, weak-type (1, 1) constant, Hardy--Littlewood maximal inequality, Kakutani circle-step walk}
+
+\begin{document}
+
+\begin{abstract}
+We resolve negatively MathOverflow question~464399 (posed on February~18, 2024 by
+user \texttt{an\_ordinary\_mathematician}), which asks whether every nonnegative
+subharmonic function $f$ on an open neighborhood $U \subseteq \C$ of the closed unit
+disc $\overline{\D}$ satisfies the radial analogue of Doob's $[0, \lambda]$-upcrossing
+inequality with constant~$1$,
+\[
+  \int_0^{2\pi} U_\lambda(f, \theta)\, d\theta
+  \le \frac{1}{\lambda} \int_0^{2\pi} f(e^{i\theta})\, d\theta
+  \qquad (\lambda > 0),
+\]
+where $U_\lambda(f, \theta) \in [0, \infty]$ is the supremum of $N \in \N$ for which
+there exist $0 \le x_0 < y_0 < \dots < x_{N-1} < y_{N-1} < 1$ with
+$f(x_j e^{i\theta}) = 0$ and $f(y_j e^{i\theta}) \ge \lambda$. Using strict concavity
+of the Poisson kernel $P_r(\psi)$ near $\psi = 0$ to replace a boundary arc $(-4/5, 4/5)$
+of length $8/5$ by a central Poisson spike of mass $79/50 = 8/5 - 1/50$, adding an
+infinitesimal logarithmic drop at $0$, and composing with a $C^\infty$ convex truncation,
+we construct for every $\lambda > 0$ and $\tau \in (0, 10^{-3}]$ an explicit $R > 1$ and
+a $C^\infty$ nonnegative subharmonic $f$ on $D(0, R)$ with $f(0) = 0$,
+$U_\lambda(f, \theta) = 1$ for all $\theta \in \R$, and
+$\lambda \int_0^{2\pi} U_\lambda(f, \theta)\, d\theta \big/
+\int_0^{2\pi} f(e^{i\theta})\, d\theta \ge 2\pi(1 - \tau)/(2\pi - 1/50)$
+($> 1.00219$ at $\tau = 10^{-3}$, tending to $1.003193\ldots$ as $\tau \downarrow 0$).
+A localized log-free construction also refutes the inequality for $f = \max(0, \RePart F)$
+with $F$ holomorphic on $D(0, R)$ and $\RePart F(0) = 0$. Conversely, we prove the
+universal first-upcrossing weak-type $(1, 1)$ bound
+$|\{\theta \in [0, 2\pi) : U_\lambda(f, \theta) \ge 1\}|
+\le (2/\lambda) \int_0^{2\pi} f(e^{i\theta})\, d\theta$,
+identify the sharp smooth and general first-upcrossing constants with the weak-type
+$(1, 1)$ norm of the circular Poisson radial maximal operator
+($2\pi/(2\pi - 1/50) \le C_1^{\mathrm{sm}} = C_1 = C_{\mathrm{P}} \le 2$), and establish
+three sharp constant-$1$ positive theorems: for radial nonnegative subharmonic functions,
+for continuous convex nonnegative functions, and for discrete isotropic Kakutani
+circle-step walks. All results are formalized in Lean~4 over three Mathlib imports.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+\subsection{Problem statement and probabilistic background}
+Let $\D = \{z \in \C : |z| < 1\}$ be the open unit disc, $\overline{\D} = \{z \in \C :
+|z| \le 1\}$ its closure, and $D(z, r) = \{w \in \C : |w - z| < r\}$ and
+$\overline{D}(z, r) = \{w \in \C : |w - z| \le r\}$ the open and closed discs of center
+$z \in \C$ and radius $r > 0$. Recall (Hayman and Kennedy~\cite[Ch.~1]{HK76};
+Ransford~\cite[Def.~2.2.1]{Ran95}) that a real-valued function $f : U \to \R$ on an open
+set $U \subseteq \C$ is \emph{subharmonic} on $U$ (\leandecl{SubharmonicOn}{60}) if $f$
+is upper semicontinuous on $U$ and satisfies the sub-mean-value inequality
+\[
+  f(z) \le \frac{1}{2\pi} \int_0^{2\pi} f(z + r e^{i\varphi})\, d\varphi
+\]
+whenever $z \in U$, $r > 0$, and $\overline{D}(z, r) \subseteq U$. Finite-valuedness
+matches the setting of nonnegative real-valued functions $f : U \to [0, \infty)$.
+
+By Kakutani's correspondence between planar Brownian motion and harmonic
+functions~\cite{Kak44} and Doob's stochastic potential theory~\cite[Pt.~2, Ch.~IX]{Doo84},
+if $f \ge 0$ is subharmonic on an open neighborhood $U \supseteq \overline{\D}$ and
+$(B_t)_{t \ge 0}$ is planar Brownian motion started at $B_0 = 0$ and stopped at
+$\tau_{\D} = \inf\{t \ge 0 : |B_t| = 1\}$, then $(f(B_{t \wedge \tau_{\D}}))_{t \ge 0}$
+is a nonnegative submartingale whose terminal law $B_{\tau_{\D}}$ is normalized arclength
+$(2\pi)^{-1}\, d\theta$ on $\partial\D$. Applying Doob's submartingale upcrossing
+inequality~\cite[Ch.~VII, Thm.~3.3]{Doo53} on $[0, \lambda]$ ($\lambda > 0$) yields
+\[
+  \mathbb{E}_0\bigl[U_\lambda^{\mathrm{BM}}(f)\bigr]
+  \le \frac{1}{2\pi \lambda} \int_0^{2\pi} f(e^{i\theta})\, d\theta,
+\]
+since $(f(B_{\tau_{\D}}) - 0)^+ = f(B_{\tau_{\D}})$. On February~18, 2024, the
+MathOverflow user {\def\_{\textunderscore\allowbreak}\texttt{an\_ordinary\_mathematician}}~\cite{Ano24}
+asked whether an analogous constant-$1$ bound holds when Brownian trajectories from $0$
+to $e^{i\theta}$ are replaced by deterministic radial segments $r \mapsto r e^{i\theta}$
+($0 \le r < 1$), and, if not, what valid replacements exist.
+
+\begin{definition}[Radial upcrossing count]\label{def:radial-up}
+Let $f : \C \to \R$ and $\lambda, \theta \in \R$. For $N \in \N$, we say that $f$ admits
+at least $N$ radial $[0, \lambda]$-upcrossings along direction $\theta$
+\textup{(}\leandecl{HasRadialUpcrossings}{67}\textup{)} if there exist real numbers
+\[
+  0 \le x_0 < y_0 < x_1 < y_1 < \dots < x_{N-1} < y_{N-1} < 1
+\]
+with $f(x_j e^{i\theta}) = 0$ and $f(y_j e^{i\theta}) \ge \lambda$ for all
+$0 \le j < N$. The \emph{radial $[0, \lambda]$-upcrossing count}
+\textup{(}\leandecl{radialUpcrossings}{76}\textup{)} is
+\[
+  U_\lambda(f, \theta) = \sup\bigl\{N \in \N :
+    \texttt{HasRadialUpcrossings}\ f\ \lambda\ \theta\ N\bigr\} \in [0, \infty],
+\]
+with $N = 0$ holding vacuously so that $U_\lambda(f, \theta) \ge 0$ everywhere.
+\end{definition}
+
+\begin{question}[{MathOverflow question 464399~\cite{Ano24}}]\label{q:mo}
+Let $U \subseteq \C$ be open with $\overline{\D} \subseteq U$, let $f : U \to [0, \infty)$
+be subharmonic, and let $\lambda > 0$. Does the inequality
+\begin{equation}\label{eq:mo}
+  \int_0^{2\pi} U_\lambda(f, \theta)\, d\theta
+  \le \frac{1}{\lambda} \int_0^{2\pi} f(e^{i\theta})\, d\theta
+\end{equation}
+always hold, where the left-hand side is the Lebesgue integral over $[0, 2\pi)$ in
+$[0, \infty]$ and neither side is divided by $2\pi$?
+\end{question}
+
+Even the first-upcrossing truncation $\mathbf{1}_{\{U_\lambda(f, \theta) \ge 1\}} \le
+U_\lambda(f, \theta)$ in~\eqref{eq:mo} demands a weak-type $(1, 1)$ bound with
+constant~$1$ for the radial supremum $\sup_{0 < r < 1} f(r e^{i\theta})$ whenever
+$f(0) = 0$:
+\begin{equation}\label{eq:weak1}
+  \Bigl|\bigl\{\theta \in [0, 2\pi) :
+    \sup_{0 < r < 1} f(r e^{i\theta}) \ge \lambda\bigr\}\Bigr|
+  \le \frac{1}{\lambda} \int_0^{2\pi} f(e^{i\theta})\, d\theta.
+\end{equation}
+This perspective explains why standard single-scale test functions satisfy~\eqref{eq:mo}
+and guides our two-scale counterexample.
+\begin{itemize}[leftmargin=1.8em]
+\item \emph{Single Poisson spike.} For $h(r e^{i\theta}) = P_r(\theta) =
+  (1 - r^2)/(1 + r^2 - 2 r \cos\theta)$ with boundary mass $2\pi$, one has
+  $\sup_{0 \le r < 1} P_r(\theta) = 1/|\sin\theta|$ for $0 < |\theta| < \pi/2$ (attained
+  at $r = (1 - |\sin\theta|)/\cos\theta$) and $1$ for $\pi/2 \le |\theta| \le \pi$. For
+  $\lambda > 1$, the superlevel set in $(-\pi, \pi]$ is $[-\arcsin(1/\lambda),
+  \arcsin(1/\lambda)]$, whose normalized ratio $(\lambda/\pi)\arcsin(1/\lambda)$
+  decreases from $1/2$ as $\lambda \downarrow 1$ to $1/\pi = 0.31830988\ldots$ as
+  $\lambda \to \infty$ (and equals $\lambda \le 1$ for $\lambda \le 1$).
+\item \emph{Single boundary arc.} If $h$ is harmonic measure of a boundary arc
+  $I \subseteq \T$ of length $2 d \in (0, 2\pi)$ and $\lambda \in [1/2, 1)$, the level
+  set $\{h = \lambda\}$ is a circular arc in $\D$ joining the endpoints of $I$, whose
+  radial projection onto $\T$ has length $2 d$ and gives ratio $\lambda < 1$; for
+  $\lambda < 1/2$, subtracting $h(0) = d/\pi$ keeps the ratio below $1$.
+\item \emph{Finite Blaschke products.} For $f(z) = |B(z)|^p$ ($p > 0$) with $B(0) = 0$,
+  $|B(e^{i\theta})| = 1$ and $|B| < 1$ on $\D$, giving ratio $\lambda < 1$ for
+  $\lambda < 1$ and $0$ for $\lambda \ge 1$.
+\item \emph{Punctured arc plus central Poisson spike.} Excising $(-d, d)$ from
+  $\mathbf{1}_{\T}$ and inserting a central Poisson spike of mass $\varepsilon < 2 d$ at
+  $\varphi = 0$ reduces the $L^1(\T)$ norm by $2 d - \varepsilon > 0$ while raising the
+  harmonic extension strictly above $1$ across $[-d, d]$ on an inner circle $|z| = r_1$:
+  strict concavity $\partial_\psi^2 P_{r_1}(0) = -2 r_1 (1 + r_1)/(1 - r_1)^3 < 0$ makes
+  $P_{r_1}(\theta)$ exceed $(2 d)^{-1} \int_{-d}^d P_{r_1}(\theta - \varphi)\, d\varphi$
+  uniformly on a neighborhood $[-d - \sigma, d + \sigma]$. On the complementary arc, the
+  boundary trace equals $1$, so evaluating near $|z| = 1$ drives the field close to $1$
+  there as well. Thus every ray $\theta \in [0, 2\pi)$ exceeds a common threshold close
+  to $1$, whereas the boundary integral is $2\pi - (2 d - \varepsilon) < 2\pi$.
+\end{itemize}
+
+To enforce $f(0) = 0$ and $f \in C^\infty(D(0, R))$ ($R > 1$) without forfeiting the
+mass deficit $2 d - \varepsilon$, we add $\eta \log|z|$ for a tiny $\eta > 0$ (which
+vanishes on $\partial\D$, perturbs $|z| = r_1$ by only $\eta \log r_1$, and diverges to
+$-\infty$ at $0$) and compose with a $C^\infty$ convex increasing truncation
+$\Phi_\delta$ vanishing on $(-\infty, 0]$, making $f \equiv 0$ near $0$. To avoid the
+logarithmic term altogether, a second construction localizes the punctured-arc-plus-spike
+profile to a small arc $[-D_0, D_0]$ ($D_0 = 10^{-2}$, $d = 10^{-5}$,
+$1 - r_1 \approx 2.5 \times 10^{-5}$), where the mean value $u_0 \approx 3.183 \times
+10^{-3}$ is small enough that subtracting $u_0$ yields a holomorphic function $F$ with
+$\RePart F(0) = 0$ whose positive part $f = \max(0, \RePart F)$ still violates~\eqref{eq:mo}.
+
+\subsection{Summary of main results}
+Write $P_r(\psi) = (1 - r^2)/(1 + r^2 - 2 r \cos\psi)$ for $r \in [0, 1)$ and
+$\psi \in \R$ (\leandecl{poissonDiskKernel}{80}). For continuous $2\pi$-periodic
+$g : \R \to [0, \infty)$, define the circular Poisson radial maximal operator
+(\leandecl{poissonRadialMax}{84}) by
+\begin{equation}\label{eq:pmax}
+  (P_* g)(\theta) = \sup_{0 \le r < 1} \frac{1}{2\pi}
+    \int_0^{2\pi} P_r(\theta - \varphi)\, g(\varphi)\, d\varphi,
+\end{equation}
+and define the three extremal weak-type $(1, 1)$ constants---namely
+\leandecl{poissonWeakConst}{90}, \leandecl{firstUpcrossingConst}{101}, and
+\leandecl{smoothFirstUpcrossingConst}{111}---by
+\begin{equation}\label{eq:consts}
+\begin{aligned}
+  C_{\mathrm{P}} &= \sup\left\{
+    \frac{\lambda\, \bigl|\{\theta \in [0, 2\pi) : (P_* g)(\theta) \ge \lambda\}\bigr|}
+      {\int_0^{2\pi} g(\theta)\, d\theta}\right\}, \\
+  C_1 &= \sup\left\{
+    \frac{\lambda\, \bigl|\{\theta \in [0, 2\pi) : U_\lambda(f, \theta) \ge 1\}\bigr|}
+      {\int_0^{2\pi} f(e^{i\theta})\, d\theta}\right\}, \\
+  C_1^{\mathrm{sm}} &= \sup\left\{
+    \frac{\lambda\, \bigl|\{\theta \in [0, 2\pi) : U_\lambda(f, \theta) \ge 1\}\bigr|}
+      {\int_0^{2\pi} f(e^{i\theta})\, d\theta} : f \in C^\infty(U)\right\},
+\end{aligned}
+\end{equation}
+where $C_{\mathrm{P}}$ ranges over $\lambda > 0$ and continuous $2\pi$-periodic $g \ge 0$
+with $\int_0^{2\pi} g > 0$, $C_1$ ranges over open $U \supseteq \overline{\D}$,
+subharmonic $f : U \to [0, \infty)$ with $\int_0^{2\pi} f(e^{i\theta})\, d\theta > 0$,
+and $\lambda > 0$, and $C_1^{\mathrm{sm}}$ additionally requires $f \in C^\infty(U)$ over
+$\R$.
+
+\begin{theorem}[Smooth counterexamples for every $\lambda > 0$]\label{thm:smooth}
+See \leandecl{smooth\_counterexample\_all\_lambda}{1713}. For every
+$\lambda > 0$ and every $\tau \in (0, 1/1000]$, there exist $R > 1$ and $f : \C \to \R$
+such that:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.1em]
+\item $f$ is $C^\infty$-smooth on $D(0, R)$ \textup{(}which contains
+  $\overline{\D}$\textup{)};
+\item $f$ is subharmonic on $D(0, R)$, $f(z) \ge 0$ for all $z \in D(0, R)$, and
+  $f(0) = 0$;
+\item for every $\theta \in \R$, $1$ is the greatest element of
+  $\{N \in \N : \texttt{HasRadialUpcrossings}\ f\ \lambda\ \theta\ N\}$, and
+  $U_\lambda(f, \theta) = 1$;
+\item $0 < \int_0^{2\pi} f(e^{i\theta})\, d\theta$ and
+\begin{equation}\label{eq:smooth-bound}
+  \frac{1}{\lambda} \int_0^{2\pi} f(e^{i\theta})\, d\theta
+  \le \frac{2\pi - 1/50}{1 - \tau}.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+Setting $\tau = 1/1000$ in~\eqref{eq:smooth-bound} gives
+$\lambda^{-1} \int_0^{2\pi} f(e^{i\theta})\, d\theta \le \frac{1000}{999}(2\pi -
+\frac{1}{50}) < 2\pi = \int_0^{2\pi} U_\lambda(f, \theta)\, d\theta$ (since
+$2\pi / 1000 < 0.0063 < 0.02$), refuting Question~\ref{q:mo} for every $\lambda > 0$.
+
+\begin{corollary}[Negative resolution of Question~\ref{q:mo}]\label{cor:mo}
+See \leandecl{mathoverflow\_464399}{2083}. Inequality~\eqref{eq:mo} does not hold for
+every open set $U \subseteq \C$ with $\overline{\D} \subseteq U$, every subharmonic
+$f : U \to [0, \infty)$, and every $\lambda > 0$.
+\end{corollary}
+
+\begin{theorem}[Harmonic positive-part counterexamples]\label{thm:harm}
+For every threshold
+$\lambda > 0$, there exist $R > 1$ and a holomorphic function $F : \C \to \C$ on
+$D(0, R)$ with $\RePart F(0) = 0$ such that $f(z) = \max(0, \RePart F(z))$ is nonnegative
+and subharmonic on $D(0, R)$ and satisfies
+\[
+  \frac{1}{\lambda} \int_0^{2\pi} f(e^{i\theta})\, d\theta
+  < \int_0^{2\pi} U_\lambda(f, \theta)\, d\theta
+\]
+\textup{(}\leandecl{harmonic\_posPart\_counterexample\_all\_lambda}{2435}\textup{)}.
+\end{theorem}
+
+\begin{theorem}[Universal first-upcrossing weak-type $(1, 1)$ bound]\label{thm:weak}
+For every open set $U \subseteq \C$ with $\overline{\D} \subseteq U$, every subharmonic
+function $f : U \to [0, \infty)$, and every $\lambda > 0$
+\textup{(}\leandecl{first\_upcrossing\_measure\_le}{4673}\textup{)},
+\begin{equation}\label{eq:weak2}
+  \bigl|\{\theta \in [0, 2\pi) : U_\lambda(f, \theta) \ge 1\}\bigr|
+  \le \frac{2}{\lambda} \int_0^{2\pi} f(e^{i\theta})\, d\theta.
+\end{equation}
+\end{theorem}
+
+\begin{theorem}[Exact weak-type $(1, 1)$ duality and two-sided bounds]\label{thm:duality}
+See \leandecl{first\_upcrossing\_const\_duality}{5232}. The constants
+in~\eqref{eq:consts} satisfy
+\begin{equation}\label{eq:duality}
+  \frac{2\pi}{2\pi - 1/50} \le C_1^{\mathrm{sm}} = C_1 = C_{\mathrm{P}} \le 2.
+\end{equation}
+\end{theorem}
+
+Thus there is no regularity gap between $C^\infty$ and general upper-semicontinuous
+subharmonic functions, and requiring an interior zero $f(x_0 e^{i\theta}) = 0$ leaves the
+sharp first-upcrossing constant equal to the unconstrained Poisson weak-type $(1, 1)$
+norm $C_{\mathrm{P}}$; see Remark~\ref{rem:constants} for the relation to
+Stein~\cite{Ste70}, Men\'arguez and Soria~\cite{MS92}, and Melas~\cite{Mel03}.
+
+\begin{theorem}[Radial subharmonic functions]\label{thm:radial}
+Let $U \subseteq \C$ be open with $\overline{\D} \subseteq U$, and let
+$f : U \to [0, \infty)$ be subharmonic
+\textup{(}\leandecl{radial\_subharmonic\_upcrossing\_le}{5463}\textup{)}
+and radial on $\overline{\D}$ \textup{(}$f(z) = f(w)$ whenever $z, w \in \overline{\D}$
+and $|z| = |w|$\textup{)}. Then $r \mapsto f(r)$ is nondecreasing on $[0, 1]$,
+$U_\lambda(f, \theta) \le 1$ for all $\lambda > 0$ and $\theta \in \R$, and~\eqref{eq:mo}
+holds for all $\lambda > 0$.
+\end{theorem}
+
+\begin{theorem}[Continuous convex functions]\label{thm:convex}
+Let $U \subseteq \C$ be open and convex with $\overline{\D} \subseteq U$, and let
+$f : U \to [0, \infty)$ be continuous and convex on $U$
+\textup{(}\leandecl{convex\_subharmonic\_upcrossing\_le}{5523}\textup{)}. Then $f$ is subharmonic on $U$, $U_\lambda(f, \theta) \le 1$
+for all $\lambda > 0$ and $\theta \in \R$, and~\eqref{eq:mo} holds for all $\lambda > 0$.
+\end{theorem}
+
+\begin{theorem}[Sharpness of constant $1$]\label{thm:sharp}
+See \leandecl{constant\_one\_sharp}{5641}. For every $c < 1$ and $\lambda > 0$,
+there exists a continuous, convex, radially symmetric, nonnegative subharmonic function
+$f : \C \to [0, \infty)$ such that
+\[
+  \frac{c}{\lambda} \int_0^{2\pi} f(e^{i\theta})\, d\theta
+  < \int_0^{2\pi} U_\lambda(f, \theta)\, d\theta.
+\]
+\end{theorem}
+
+\begin{theorem}[Isotropic Kakutani circle-step walks]\label{thm:kakutani}
+Let $U \subseteq \C$ be open with $\overline{\D} \subseteq U$, $f : U \to [0, \infty)$
+be subharmonic, $\lambda > 0$ \textup{(}\leandecl{kakutani\_walk\_upcrossing\_le}{6608}\textup{)},
+$n \in \N$, and $\rho_0, \dots, \rho_{n-1} : \C \to \R$ be continuous with
+$0 \le \rho_k(z) \le 1 - |z|$ for all $z \in \overline{\D}$ and $0 \le k < n$. Define
+$Z_0(\omega) = 0$ and $Z_{k+1}(\omega) = Z_k(\omega) + \rho_k(Z_k(\omega)) e^{i\omega_k}$
+\textup{(}\leandecl{kakutaniWalk}{132}\textup{)} under the product law
+$\mu_n = ((2\pi)^{-1}\, d\theta|_{(0, 2\pi]})^{\otimes n}$
+\textup{(}\leandecl{angleProductMeasure}{145}\textup{)}, and let
+$U_\lambda^{\mathrm{seq}}(f \circ Z(\omega)) \in \N$
+\textup{(}\leandecl{seqUpcrossings}{128}\textup{)} denote the discrete
+$[0, \lambda]$-upcrossing count of $(f(Z_0(\omega)), \dots, f(Z_n(\omega)))$. Then
+\begin{equation}\label{eq:kakutani}
+  2\pi \int U_\lambda^{\mathrm{seq}}\bigl(f \circ Z(\omega)\bigr)\, d\mu_n(\omega)
+  \le \frac{1}{\lambda} \int_0^{2\pi} f(e^{i\theta})\, d\theta.
+\end{equation}
+\end{theorem}
+
+Choosing for instance $\rho_k(z) = \alpha(1 - |z|)$ with $\alpha \in (0, 1]$ yields a
+Doob--Kakutani walk converging to $\partial\D$~\cite{Doo84,Kak44}, showing that replacing
+isotropic martingale steps by fixed-angle radial rays is the exact source of the failure
+of~\eqref{eq:mo}.
+
+\section{Analytic Preliminaries: Poisson Arc Lifts and Smooth Truncation}\label{sec:prelim}
+
+\subsection{Herglotz kernel, holomorphic arc lifts, and Poisson antiderivatives}
+For $\varphi \in \R$ and $w \in \D$, consider the Herglotz kernel
+(\leandecl{herglotz}{555})
+\[
+  H_\varphi(w) = \frac{e^{i\varphi} + w}{e^{i\varphi} - w}.
+\]
+Expanding $|e^{i\varphi} - w|^2$ gives $\RePart H_\varphi(w) = (1 - |w|^2)/
+|e^{i\varphi} - w|^2$, and in polar form $w = r e^{i\theta}$ with $|r| < 1$
+(\leandecl{re\_herglotz\_polar}{578}),
+\begin{equation}\label{eq:herglotz-polar}
+  \RePart H_\varphi(r e^{i\theta})
+  = \frac{1 - r^2}{1 + r^2 - 2 r \cos(\theta - \varphi)}
+  = P_r(\theta - \varphi).
+\end{equation}
+For $a, b \in \R$ and $w \in \D$, one has $\RePart(1 - w e^{-i\varphi}) \ge 1 - |w| > 0$,
+so $1 - w e^{-i\varphi}$ lies in the slit plane $\C \setminus (-\infty, 0]$ where the
+principal logarithm $\Log$ is holomorphic. Since
+\[
+  \frac{d}{d\varphi}\bigl(\varphi - 2 i\, \Log(1 - w e^{-i\varphi})\bigr)
+  = 1 - 2 i \cdot \frac{i w e^{-i\varphi}}{1 - w e^{-i\varphi}}
+  = \frac{1 + w e^{-i\varphi}}{1 - w e^{-i\varphi}} = H_\varphi(w),
+\]
+the closed-form arc lift (\leandecl{holomorphicArc}{742})
+\begin{equation}\label{eq:arc-lift}
+  A_{a, b}(w) = \frac{1}{2\pi}\Bigl((b - a)
+    - 2 i \bigl(\Log(1 - w e^{-i b}) - \Log(1 - w e^{-i a})\bigr)\Bigr)
+\end{equation}
+is holomorphic and $C^\infty$ over $\R$ on $\D$
+(\leandecl{differentiableOn\_holomorphicArc}{829},
+\leandecl{contDiffOn\_holomorphicArc}{842}) and satisfies
+(\leandecl{re\_holomorphicArc\_eq\_integral}{810})
+\begin{equation}\label{eq:arc-re}
+  A_{a, b}(w) = \frac{1}{2\pi} \int_a^b H_\varphi(w)\, d\varphi, \qquad
+  \RePart A_{a, b}(r e^{i\theta})
+  = \frac{1}{2\pi} \int_a^b P_r(\theta - \varphi)\, d\varphi
+\end{equation}
+for all $|r| < 1$ and $\theta \in \R$. Dilating by $\rho \in (0, 1)$ yields functions
+$z \mapsto A_{a, b}(\rho z)$ and $z \mapsto H_0(\rho z)$ holomorphic on
+$D(0, \rho^{-1}) \supset \overline{\D}$. By Cauchy's integral formula, $\RePart F$
+satisfies the exact circle-mean equality on any open set $U$ where $F$ is holomorphic.
+
+For $|r| < 1$ and $-\pi < a \le b < \pi$, differentiating
+$2 \arctan\bigl(\frac{1 + r}{1 - r} \tan(\psi/2)\bigr)$ yields
+(\leandecl{integral\_poissonDiskKernel\_arc}{634})
+\begin{equation}\label{eq:poisson-antideriv}
+  \int_a^b P_r(\psi)\, d\psi
+  = 2\left[\arctan\left(\frac{1 + r}{1 - r} \tan\frac{b}{2}\right)
+    - \arctan\left(\frac{1 + r}{1 - r} \tan\frac{a}{2}\right)\right],
+\end{equation}
+so $\int_a^{a + 2\pi} P_r(\psi)\, d\psi = 2\pi$ for every $a \in \R$
+(\leandecl{integral\_poissonDiskKernel\_add\_two\_pi}{1258}). Setting
+$D_r(\psi) = 1 + r^2 - 2 r \cos\psi > 0$, the dipole-minus-arc excess
+$g(\theta) = \varepsilon P_r(\theta) - \int_{\theta - d}^{\theta + d} P_r(\psi)\, d\psi$
+(for $-\pi < \theta - d$, $\theta + d < \pi$, $d \ge 0$, $\varepsilon \in \R$) has
+derivative (\leandecl{poisson\_dipole\_excess\_deriv}{1299})
+\begin{equation}\label{eq:excess-deriv}
+  g'(\theta) = \frac{2 r (1 - r^2) \sin\theta \cdot
+    \bigl(2 \sin d \cdot D_r(\theta)^2 - \varepsilon D_r(\theta - d) D_r(\theta + d)\bigr)}
+    {D_r(\theta)^2 D_r(\theta - d) D_r(\theta + d)},
+\end{equation}
+using $\cos(\theta - d) - \cos(\theta + d) = 2 \sin\theta \sin d$. Thus $g'(\theta) \le 0$
+whenever $r \in (0, 1)$, $\theta \in (0, \pi)$, and
+\begin{equation}\label{eq:sign-crit}
+  2 \sin d \cdot D_r(\theta)^2 \le \varepsilon D_r(\theta - d) D_r(\theta + d),
+\end{equation}
+reducing uniform lower bounds on $[-\theta_2, \theta_2]$ to a single endpoint check at
+$\theta = \theta_2$. All trigonometric and inverse-tangent bounds below are proved from
+alternating Taylor polynomials, Machin's formula $\pi = 16 \arctan(1/5) -
+4 \arctan(1/239)$ (giving $3.141592 < \pi < 3.141593$), and the shift identity
+$\arctan u = \pi/4 + \arctan\bigl((u - 1)/(u + 1)\bigr)$ for $u > -1$.
+
+\subsection{Smooth convex truncation of logarithmic perturbations}
+Set $\psi(x) = 0$ for $x \le 0$ and $\psi(x) = e^{-1/x}$ for $x > 0$, so that
+$\psi \in C^\infty(\R)$ is nondecreasing with $0 < \psi(x) < 1$ on $(0, \infty)$. For
+$\delta > 0$, define (\leandecl{smoothPos}{912})
+\begin{equation}\label{eq:phi-delta}
+  \Phi_\delta(t) = \int_0^t \psi(s/\delta)\, ds \qquad (t \in \R).
+\end{equation}
+
+\begin{lemma}[Smoothed log-harmonic lifting]\label{lem:smooth-lift}
+For every $\delta > 0$, the function $\Phi_\delta \in C^\infty(\R)$
+\textup{(}\leandecl{contDiff\_smoothPos}{990}\textup{)} satisfies:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.1em]
+\item $\Phi_\delta(t) = 0$ for $t \le 0$, $\Phi_\delta(t) > 0$ for $t > 0$, and
+  $0 \le \Phi_\delta(t) \le \max(0, t)$ for all $t \in \R$;
+\item $\Phi_\delta(t) + \psi(t/\delta)(s - t) \le \Phi_\delta(s)$ for all $s, t \in \R$
+  \textup{(}\leandecl{smoothPos\_supporting\_line}{998}\textup{)};
+\item $(1 - \eta)(t - \eta) \le \Phi_{\eta^2}(t)$ for all $\eta \in (0, 1]$ and
+  $t \in \R$ \textup{(}\leandecl{smoothPos\_ge\_sub}{955}\textup{)}.
+\end{enumerate}
+Consequently, if $F : \C \to \C$ is holomorphic on $D(0, R_0)$ with $R_0 > 1$ and
+$\delta, \eta > 0$, then on $D(0, R)$ with $R = (1 + R_0)/2 \in (1, R_0)$ the function
+\begin{equation}\label{eq:lifted-f}
+  f(z) = \begin{cases}
+    0, & z = 0, \\
+    \Phi_\delta\bigl(\RePart F(z) + \eta \log|z|\bigr), & z \ne 0,
+  \end{cases}
+\end{equation}
+is $C^\infty$-smooth, nonnegative, and subharmonic on $D(0, R)$, and vanishes on an open
+disc around $0$ \textup{(}\leandecl{smoothPos\_add\_log\_subharmonic}{1052}\textup{)}.
+\end{lemma}
+
+\begin{proof}
+Part~(1) follows from $\psi = 0$ on $(-\infty, 0]$ and $0 < \psi < 1$ on $(0, \infty)$.
+Since $\Phi_\delta'(t) = \psi(t/\delta)$ is $C^\infty$ and nondecreasing,
+$\Phi_\delta \in C^\infty(\R)$ and $\Phi_\delta(s) - \Phi_\delta(t) =
+\int_t^s \psi(u/\delta)\, du \ge \psi(t/\delta)(s - t)$ for both $t \le s$ and $s < t$,
+giving~(2). For~(3), the case $t \le \eta$ is immediate since $\Phi_{\eta^2}(t) \ge 0$;
+for $t > \eta$ and $s \in [\eta, t]$, we have $s/\eta^2 \ge 1/\eta$ and thus
+$\psi(s/\eta^2) \ge e^{-\eta} \ge 1 - \eta$, yielding $\Phi_{\eta^2}(t) \ge
+\int_\eta^t \psi(s/\eta^2)\, ds \ge (1 - \eta)(t - \eta)$.
+
+Let $M = \sup_{|z| \le R} \RePart F(z) < \infty$ and
+$r_* = \min\bigl(R/2, \tfrac{1}{2} e^{-(|M| + 1)/\eta}\bigr) > 0$. For $0 < |z| < r_*$,
+$\RePart F(z) + \eta \log|z| \le |M| - (|M| + 1) = -1 < 0$, so $f = 0$ on $D(0, r_*)$ and
+hence $f$ is $C^\infty$ at $0$. On $D(0, R) \setminus \{0\}$, $\log|w| = \tfrac{1}{2}
+\log\bigl((\RePart w)^2 + (\ImPart w)^2\bigr)$ is $C^\infty$, so $f \in C^\infty(D(0, R))$.
+For subharmonicity, let $z \in D(0, R)$, $r > 0$, and $\overline{D}(z, r) \subseteq
+D(0, R)$. The case $z = 0$ holds since $f(0) = 0$ and $f \ge 0$. For $z \ne 0$, put
+$g(w) = \RePart F(w) + \eta \log|w|$. By Jensen's formula~\cite[Thm.~2.2.3]{Ran95},
+\[
+  \frac{1}{2\pi} \int_0^{2\pi} \log|z + r e^{i\varphi}|\, d\varphi
+  = \log r + \log^+\frac{|z|}{r} = \max(\log r, \log|z|) \ge \log|z|;
+\]
+combining this with Cauchy's mean-value equality for $\RePart F$ gives
+$g(z) \le (2\pi)^{-1} \int_0^{2\pi} g(z + r e^{i\varphi})\, d\varphi$. For every
+$\varphi \in (0, 2\pi]$ with $z + r e^{i\varphi} \ne 0$ (all except at most one point),
+part~(2) at $t = g(z)$ and $s = g(z + r e^{i\varphi})$ gives
+$f(z) + \psi(t/\delta)(g(z + r e^{i\varphi}) - t) \le f(z + r e^{i\varphi})$; averaging
+over $\varphi$ and using $\psi(t/\delta) \ge 0$ completes the proof.
+\end{proof}
+
+\section{Refutation of the Radial Upcrossing Inequality}\label{sec:refute}
+
+\subsection{The smooth punctured-arc plus Poisson-spike family}
+Fix the half-width $d = 4/5$, dipole mass $\varepsilon = 79/50 = 2 d - 1/50$, inner
+radius $r_1 = 3/20$, and angular overlap threshold $\theta_2 = 161/200 = d + 1/200$.
+
+\begin{lemma}[Inner-circle dipole excess]\label{lem:inner-dipole}
+Formalized as \leandecl{smooth\_dipole\_excess\_ge}{1355}. For every
+$R \in [149999/10^6, 3/20]$ and every $\theta \in \R$ with $|\theta| \le 161/200$,
+\begin{equation}\label{eq:inner-excess}
+  \frac{79}{50} P_R(\theta) - \int_{-4/5}^{4/5} P_R(\theta - \varphi)\, d\varphi
+  \ge \frac{3}{2000}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Since $P_R$ is even, the left-hand side of~\eqref{eq:inner-excess} is $g(|\theta|)$ for
+the function $g(t) = \frac{79}{50} P_R(t) - \int_{t - 4/5}^{t + 4/5} P_R(\psi)\, d\psi$. On
+$(0, 161/200)$, we have $2 \sin(4/5) \le 8/5$ and $D_R(t - 4/5) \ge (1 - R)^2 \ge
+(17/20)^2 = 289/400$. Checking~\eqref{eq:sign-crit} on three subintervals:
+\begin{itemize}[leftmargin=1.8em]
+\item for $t \in (0, 2/5]$, $\cos t \ge \cos(2/5) \ge 0.92$ gives $D_R(t) \le 0.75$ and
+  $\cos(t + 4/5) \le \cos(4/5) \le 0.70$ gives $D_R(t + 4/5) \ge 0.81$, so
+  $\frac{8}{5}(0.75)^2 = 0.90 \le 0.9246555 = \frac{79}{50} \cdot \frac{289}{400} \cdot
+  0.81$;
+\item for $t \in [2/5, 3/5]$, $\cos t \ge \cos(3/5) \ge 0.82$ gives $D_R(t) \le 0.78$ and
+  $\cos(t + 4/5) \le \cos(6/5) \le 0.37$ gives $D_R(t + 4/5) \ge 0.91$, so
+  $\frac{8}{5}(0.78)^2 = 0.97344 \le 1.0388105 = \frac{79}{50} \cdot \frac{289}{400}
+  \cdot 0.91$;
+\item for $t \in [3/5, 161/200)$, $\cos t \ge \cos(161/200) \ge 0.69$ gives
+  $D_R(t) \le 0.82$ and $\cos(t + 4/5) \le \cos(7/5) \le 0.19$ gives
+  $D_R(t + 4/5) \ge 0.96$, so $\frac{8}{5}(0.82)^2 = 1.07584 \le 1.095888 =
+  \frac{79}{50} \cdot \frac{289}{400} \cdot 0.96$.
+\end{itemize}
+Thus $g'(t) \le 0$ on $(0, 161/200)$ by~\eqref{eq:excess-deriv}, so
+$g(|\theta|) \ge g(161/200)$. Setting $k = (1 + R)/(1 - R) \in [1149999/850001, 23/17]$,
+identity~\eqref{eq:poisson-antideriv} gives
+\[
+  g(161/200) = \frac{79}{50} P_R(161/200)
+    - 2\bigl(\arctan(k \tan(321/400)) - \arctan(k \tan(1/400))\bigr).
+\]
+Sixth-order Taylor bounds give $\cos(161/200) \ge 0.693106$, and therefore
+$\frac{79}{50} P_R(161/200) \ge 1.89602$. Moreover, $\tan(1/400) \ge 1/400$, so a
+third-order arctangent bound gives $\arctan(k \tan(1/400)) \ge 0.003382$. Finally,
+the bounds $\sin(321/400) \le 0.719138$ and $\cos(321/400) \ge 0.694906$ yield
+$\tan(321/400) \le 1.034871$ and $k \tan(321/400) \le u_* := \frac{23}{17}(1.034871)$,
+and shifting by $\pi/4$ gives $\arctan(u_*) \le 0.950610$. Hence
+\[ g(161/200) \ge 1.89602 - 2(0.950610 - 0.003382) = 0.001564 > 3/2000. \qedhere \]
+\end{proof}
+
+\begin{lemma}[Outer-circle complementary-arc estimate]\label{lem:outer-arc}
+Formalized as \leandecl{smooth\_dipole\_outer\_arc\_le}{1586}. For every
+$\eta_0 \in (0, 1]$, $R \in [1/2, 1)$, and $\theta \in [-\pi, \pi]$ with
+$4/5 + \eta_0 \le |\theta|$,
+\begin{equation}\label{eq:outer-arc}
+  \int_{-4/5}^{4/5} P_R(\theta - \varphi)\, d\varphi
+  \le \frac{64 (1 - R)}{5 \eta_0^2}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+For $\varphi \in [-4/5, 4/5]$, we have $\eta_0 \le |\theta - \varphi| \le 2\pi - \eta_0$,
+so $\sin(|\theta - \varphi|/2) \ge \sin(\eta_0/2) \ge \frac{23}{48}\eta_0$ and
+$1 - \cos(\theta - \varphi) = 2 \sin^2\bigl((\theta - \varphi)/2\bigr) \ge \eta_0^2/4$
+(since $2(23/48)^2 = 529/1152 > 1/4$). Using $R \in [1/2, 1)$, we obtain
+$D_R(\theta - \varphi) = (1 - R)^2 + 2 R(1 - \cos(\theta - \varphi)) \ge \eta_0^2/4$ and
+$1 - R^2 \le 2(1 - R)$, hence $P_R(\theta - \varphi) \le 8(1 - R)/\eta_0^2$. Integrating
+over $[-4/5, 4/5]$ of length $8/5$ gives~\eqref{eq:outer-arc}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:smooth} and Corollary~\ref{cor:mo}]
+Given $\lambda > 0$ and $\tau \in (0, 1/1000]$, set $\lambda_0 = 1 - \tau > 0$ and
+\[
+  s = 10^{-8} \tau \le 10^{-11}, \quad \rho = 1 - s, \quad R_0 = \rho^{-1} > 1, \quad
+  R = \frac{1 + R_0}{2} > 1,
+\]
+\[
+  \eta_s = \frac{\tau}{10}, \qquad \delta = \eta_s^2, \qquad
+  \eta = 10^{-12} \tau^2 \le 10^{-18}.
+\]
+Define the holomorphic function $F : \C \to \C$ on $D(0, R_0)$ by
+\[
+  F(z) = 1 - A_{-4/5, 4/5}(\rho z) + \frac{79}{100\pi} H_0(\rho z).
+\]
+For $r \in [0, 1]$ and $\theta \in \R$, identities~\eqref{eq:herglotz-polar}
+and~\eqref{eq:arc-re} with $\int_{-\pi}^\pi P_{\rho r}(\theta - \varphi)\, d\varphi =
+2\pi$ yield
+\begin{equation}\label{eq:u-smooth}
+  u(r e^{i\theta}) := \RePart F(r e^{i\theta})
+  = 1 + \frac{1}{2\pi}\left(\frac{79}{50} P_{\rho r}(\theta)
+    - \int_{-4/5}^{4/5} P_{\rho r}(\theta - \varphi)\, d\varphi\right),
+\end{equation}
+which satisfies $u(r e^{i\theta}) \ge \frac{79}{100\pi} P_{\rho r}(\theta) \ge
+\frac{79}{200\pi} s > 0$ on $\overline{\D}$
+(\leandecl{smooth\_dipole\_lower\_bound}{1622}, since $(1 - \rho r)/(1 + \rho r) \ge s/2$)
+and $\int_0^{2\pi} u(e^{i\theta})\, d\theta = 2\pi - 8/5 + 79/50 = 2\pi - 1/50$. Let
+$f_0$ be given by~\eqref{eq:lifted-f} via Lemma~\ref{lem:smooth-lift} and set
+$f(z) = (\lambda/\lambda_0) f_0(z)$. Then $f \in C^\infty(D(0, R))$ is subharmonic and
+nonnegative on $D(0, R)$ with $f(0) = 0$. On $\partial\D$, $\log|e^{i\theta}| = 0$ and
+$u(e^{i\theta}) > 0$, so $0 < f_0(e^{i\theta}) \le u(e^{i\theta})$ by
+Lemma~\ref{lem:smooth-lift}(1), giving $\int_0^{2\pi} f(e^{i\theta})\, d\theta > 0$
+and~\eqref{eq:smooth-bound}.
+
+For any $\theta \in \R$, shift by a multiple of $2\pi$ to $\theta' \in [-\pi, \pi]$ and
+take $x_0 = 0$:
+\begin{itemize}[leftmargin=1.8em]
+\item If $|\theta'| \le 161/200$, take $y_0 = 3/20$. Then $\rho y_0 \in
+  [149999/10^6, 3/20]$, so Lemma~\ref{lem:inner-dipole} gives
+  $u(y_0 e^{i\theta'}) \ge 1 + 3/(4000\pi) > 1 + 2.38 \times 10^{-4}$. Since
+  $\log(3/20) \ge -3$ and $\eta \le 10^{-18}$, we have $u(y_0 e^{i\theta'}) +
+  \eta \log y_0 > 1$, so Lemma~\ref{lem:smooth-lift}(3) gives
+  $f_0(y_0 e^{i\theta'}) \ge (1 - \tau/10)^2 > 1 - \tau = \lambda_0$.
+\item If $161/200 < |\theta'| \le \pi$, take $y_0 = 1 - s$. Then $\rho y_0 = (1 - s)^2
+  \ge 1/2$ and $1 - \rho y_0 \le 2 s$, so Lemma~\ref{lem:outer-arc} at $\eta_0 = 1/200$
+  gives $\int_{-4/5}^{4/5} P_{\rho y_0}(\theta' - \varphi)\, d\varphi \le
+  \frac{64}{5} \cdot 40000 \cdot 2 s = 1.024 \times 10^6 s < \tau/50$ and
+  $u(y_0 e^{i\theta'}) \ge 1 - \tau/(100\pi) \ge 1 - \tau/100$. Since $\log y_0 \ge -1$
+  and $\eta \le \tau/100$, we obtain $u(y_0 e^{i\theta'}) + \eta \log y_0 \ge
+  1 - \tau/50$, and Lemma~\ref{lem:smooth-lift}(3) yields
+  $f_0(y_0 e^{i\theta'}) \ge (1 - \tau/10)(1 - 3\tau/25) \ge 1 - 11\tau/50 > \lambda_0$.
+\end{itemize}
+Hence $f(y_0 e^{i\theta}) \ge \lambda$ in both cases, establishing $N = 1$ along every
+ray.
+
+To exclude $N \ge 2$, separate zeros and $\lambda$-hits at $r_{\mathrm{sep}} = 10^{-4}$.
+For $r \in [10^{-4}, 1)$, $\log r \ge -10$ and $u(r e^{i\theta}) \ge \frac{79}{200\pi} s
+> 10^{-9} \tau > 10 \eta \ge -\eta \log r$, so $f(r e^{i\theta}) > 0$; thus
+$f(x e^{i\theta}) = 0$ on $[0, 1)$ forces $x < 10^{-4}$. For $r \in (0, 10^{-4}]$,
+$P_{\rho r}(\psi) \in [9999/10001, 10001/9999]$ gives
+(\leandecl{smooth\_dipole\_small\_radius\_le}{1669})
+\[
+  u(r e^{i\theta}) \le 1 + \frac{1}{2\pi}\left(
+    \frac{79}{50}\cdot\frac{10001}{9999} - \frac{8}{5}\cdot\frac{9999}{10001}\right)
+  < 1 - \frac{0.019}{2\pi} < 1 - \frac{1}{500} < \lambda_0,
+\]
+and $\eta \log r < 0$ yields $f_0(r e^{i\theta}) < \lambda_0$ (also $f_0(0) = 0 <
+\lambda_0$); thus $f(y e^{i\theta}) \ge \lambda$ forces $y > 10^{-4}$. No chain
+$0 \le x_0 < y_0 < x_1 < y_1 < 1$ can satisfy $10^{-4} < y_0 < x_1 < 10^{-4}$, proving
+part~(3). Taking $\lambda = 1$ and $\tau = 1/1000$ yields Corollary~\ref{cor:mo}.
+\end{proof}
+
+\subsection{The pure harmonic positive-part counterexample}
+To dispense with $\eta \log|z|$, set $D_0 = 10^{-2}$, $d = 10^{-5}$,
+$\varepsilon = 1976 \times 10^{-8} = 2 d - 2.4 \times 10^{-7}$, inner radius
+$y_1 = 1 - 1/40000$ (so $d/(1 - y_1) = 2/5$), and dilation $\rho = 1 - 10^{-24}$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:harm}]
+On $D(0, R)$ with $R = \rho^{-1} > 1$, define
+\[
+  F_0(z) = A_{-D_0, -d}(\rho z) + A_{d, D_0}(\rho z) + \frac{\varepsilon}{2\pi} H_0(\rho z),
+  \qquad u_0 = F_0(0) = \frac{2(D_0 - d) + \varepsilon}{2\pi},
+\]
+so $u_0 = (0.02 - 2.4 \times 10^{-7})/(2\pi) \in (0.003183, 0.003184)$. Put
+$\widetilde{F}(z) = F_0(z) - u_0$ and $f_0(z) = \max(0, \RePart \widetilde{F}(z))$. By
+Cauchy's mean-value equality and convexity of $t \mapsto \max(0, t)$, $f_0$ is
+continuous, nonnegative, and subharmonic on $D(0, R)$ with $\RePart \widetilde{F}(0) =
+f_0(0) = 0$.
+
+Set $\lambda_0 = 1 - u_0 - 10^{-9} > 0$ and $d_c = 10^{-10}$. For every $\theta$ in
+$[0, D_0 - d_c] \cup [2\pi - (D_0 - d_c), 2\pi)$ (shift to $\theta' \in [-\pi, \pi]$
+with $|\theta'| \le D_0 - d_c$), we verify $U_{\lambda_0}(f_0, \theta) \ge 1$ using
+$x_0 = 0$:
+\begin{itemize}[leftmargin=1.8em]
+\item On $|\theta'| \le \theta_2 := 1001 \times 10^{-8}$, take $y = y_1$ and
+  $R_1 = \rho y_1$. Rewrite $2\pi\, \RePart F_0(y_1 e^{i\theta'})$ as
+  $\int_{|\theta'| - D_0}^{|\theta'| + D_0} P_{R_1}(\psi)\, d\psi +
+  \bigl(\varepsilon P_{R_1}(|\theta'|) - \int_{|\theta'| - d}^{|\theta'| + d}
+  P_{R_1}(\psi)\, d\psi\bigr)$. Both summands decrease on $[0, \theta_2]$ (the first has
+  derivative $P_{R_1}(t + D_0) - P_{R_1}(t - D_0) \le 0$; the second
+  satisfies~\eqref{eq:sign-crit} since $D_{R_1}(t) \le (1 - R_1)^2 + 2 t^2$,
+  $D_{R_1}(t - d) \ge (1 - R_1)^2$, and $D_{R_1}(t + d) \ge (1 - R_1)^2 +
+  \frac{19}{10} d^2$). Endpoint evaluation at $\theta_2$
+  via~\eqref{eq:poisson-antideriv} gives $2\pi\, \RePart F_0(y_1 e^{i\theta'}) \ge
+  2\pi + 3/2000$ (\leandecl{harmonic\_dipole\_endpoint\_ge}{2120},
+  \leandecl{harmonic\_dipole\_excess\_ge}{2229}), whence
+  $\RePart \widetilde{F}(y_1 e^{i\theta'}) \ge 1 + 3/(4000\pi) - u_0 > \lambda_0$.
+\item On $\theta_2 < |\theta'| \le D_0 - d_c$, take $y = 1 - 10^{-32}$ and $R_2 = \rho y$,
+  so $1 - R_2 \le 2 \times 10^{-24}$. Since $[\theta' - d_c, \theta' + d_c] \subseteq
+  [-D_0, -d] \cup [d, D_0]$, identity~\eqref{eq:poisson-antideriv} and
+  $\pi/2 - \arctan X \le 1/X$ ($X > 0$) yield
+  \[
+    \RePart F_0(y e^{i\theta'}) \ge \frac{1}{2\pi} \int_{-d_c}^{d_c} P_{R_2}(\psi)\, d\psi
+    = \frac{2}{\pi} \arctan\left(\frac{1 + R_2}{1 - R_2} \tan\frac{d_c}{2}\right)
+    \ge 1 - \frac{2(1 - R_2)}{\pi d_c} > 1 - 10^{-9},
+  \]
+  so $\RePart \widetilde{F}(y e^{i\theta'}) > 1 - u_0 - 10^{-9} = \lambda_0$.
+\end{itemize}
+Thus $\int_0^{2\pi} U_{\lambda_0}(f_0, \theta)\, d\theta \ge 2(D_0 - d_c) = 0.0199999998$.
+Conversely, splitting $\RePart F_0(e^{i\theta}) = A(\theta) + B(\theta)$ into the
+punctured-arc term $A(\theta) \ge 0$ and the spike term
+$B(\theta) = \frac{\varepsilon}{2\pi} P_\rho(\theta) \ge 0$ gives
+$f_0(e^{i\theta}) \le \max(0, A(\theta) - u_0) + B(\theta)$. On
+$S_{\mathrm{in}} = \{\theta \in [-\pi, \pi] : d + d_c \le |\theta| \le D_0 - d_c\}$ of
+measure $2(D_0 - d - 2 d_c)$, the same arc estimate gives $A(\theta) > 1 - 10^{-9} > u_0$,
+so $\max(0, A(\theta) - u_0) = A(\theta) - u_0$; on $[-\pi, \pi] \setminus S_{\mathrm{in}}$,
+$\max(0, A(\theta) - u_0) \le A(\theta)$ because $A(\theta) \ge 0$. Since
+$\int_{-\pi}^\pi A = 2(D_0 - d)$ and $\int_{-\pi}^\pi B = \varepsilon$,
+\begin{equation}\label{eq:harm-l1}
+  \int_0^{2\pi} f_0(e^{i\theta})\, d\theta
+  \le 2(D_0 - d) + \varepsilon - 2(D_0 - d - 2 d_c) u_0.
+\end{equation}
+The strict bound $\lambda_0^{-1} \int_0^{2\pi} f_0(e^{i\theta})\, d\theta < 2(D_0 - d_c)$
+follows from~\eqref{eq:harm-l1} because it rearranges identically to
+$2 d_c + 2(d + d_c) u_0 + 2(D_0 - d_c) \cdot 10^{-9} < 2 d - \varepsilon$, where the
+left-hand side is below $2 \times 10^{-10} + 6.39 \times 10^{-8} + 2 \times 10^{-11} <
+6.42 \times 10^{-8}$ and the right-hand side is $2.4 \times 10^{-7}$ (giving
+$\lambda_0^{-1} \int_0^{2\pi} f_0(e^{i\theta})\, d\theta < 0.019999824 < 0.0199999998$, a
+ratio exceeding $1.0000088$). Scaling $F = (\lambda/\lambda_0)\widetilde{F}$ extends the
+strict reversal to every $\lambda > 0$.
+\end{proof}
+
+Table~\ref{tab:families} compares our two counterexample families with three
+single-feature families obeying~\eqref{eq:mo}.
+
+\begin{table}[ht]
+\centering
+\caption{Comparison of radial upcrossing ratios across test families.}\label{tab:families}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Family & Parameters & Class, $f(0)$ & Ratio
+  $\lambda \int_0^{2\pi} U_\lambda \big/ \int_0^{2\pi} f$ \\
+\midrule
+Radial cone $\alpha |z|$ & $\alpha > \lambda$ & convex, $0$ & $\lambda/\alpha \uparrow 1$ \\
+Poisson spike $P_r(\theta)$ & $\lambda > 1$ & harmonic, $1$ &
+  $(\lambda/\pi)\arcsin(1/\lambda) \in (\frac{1}{\pi}, \frac{1}{2})$ \\
+Single arc measure & $d \in (0, \pi)$, $\lambda \in [\frac{1}{2}, 1)$ & harmonic, $d/\pi$ &
+  $\lambda < 1$ \\
+Smooth dipole (Thm.~\ref{thm:smooth}) & $d = \frac{4}{5}$, $\varepsilon = \frac{79}{50}$,
+  $r_1 = \frac{3}{20}$, $\tau = 10^{-3}$ & $C^\infty$, $0$ & $\ge 1.00219007$ \\
+Smooth limit (Thm.~\ref{thm:smooth}) & $d = \frac{4}{5}$, $\varepsilon = \frac{79}{50}$,
+  $r_1 = \frac{3}{20}$, $\tau \downarrow 0$ & $C^\infty$, $0$ & $\to 1.00319326$ \\
+Harmonic $(\RePart F)^+$ (Thm.~\ref{thm:harm}) & $D_0 = 10^{-2}$, $d = 10^{-5}$,
+  $\varepsilon = 1.976 \cdot 10^{-5}$ & $(\RePart F)^+$, $0$ & $\ge 1.0000088$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Universal First-Upcrossing Bound and Constant Duality}\label{sec:weak}
+
+\subsection{Poisson majorization for upper-semicontinuous subharmonic functions}
+
+\begin{lemma}[Maximum principle and Baire--Poisson approximation]\label{lem:poisson-maj}
+Let $U \subseteq \C$ be open with $\overline{\D} \subseteq U$ and let
+$f : U \to [0, \infty)$ be subharmonic.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.1em]
+\item For every continuous $2\pi$-periodic $g : \R \to \R$ with $f(e^{i\varphi}) \le
+  g(\varphi)$ for all $\varphi \in \R$, the Poisson extension $H_g(z) = (2\pi)^{-1}
+  \int_0^{2\pi} \frac{1 - |z|^2}{|e^{i\varphi} - z|^2} g(\varphi)\, d\varphi$ for
+  $|z| < 1$ and $H_g(e^{i\theta}) = g(\theta)$ is continuous on $\overline{\D}$,
+  satisfies the circle-mean equality on $\D$, and obeys $f \le H_g$ on $\overline{\D}$
+  \textup{(}via \leandecl{subharmonic\_max\_principle}{3061}\textup{)}.
+\item The trace $\varphi \mapsto f(e^{i\varphi})$ is bounded, nonnegative, and Lebesgue
+  integrable on $[0, 2\pi]$, and admits a nonincreasing sequence of continuous
+  $2\pi$-periodic functions $g_m \ge f(e^{i\cdot})$ with $f(r e^{i\theta}) \le
+  H_{g_m}(r e^{i\theta})$ for $r \in [0, 1)$ and $\int_0^{2\pi} g_m \to
+  \int_0^{2\pi} f(e^{i\varphi})\, d\varphi$
+  \textup{(}\leandecl{subharmonic\_baire\_poisson\_approx}{3721}\textup{)}; in particular,
+\begin{equation}\label{eq:poisson-maj}
+  f(r e^{i\theta}) \le \frac{1}{2\pi}
+    \int_0^{2\pi} P_r(\theta - \varphi)\, f(e^{i\varphi})\, d\varphi
+  \qquad (0 \le r < 1,\; \theta \in \R).
+\end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For~(1), continuity of $H_g$ on $\overline{\D}$ follows from the approximate-identity
+property of $P_r$, and the circle-mean equality on $\D$ follows from Cauchy's formula for
+$z \mapsto (2\pi)^{-1} \int_0^{2\pi} H_\varphi(z) g(\varphi)\, d\varphi$ via Fubini's
+theorem. Hence $v = f - H_g$ is upper semicontinuous on $\overline{\D}$, satisfies the
+sub-mean-value property on $\D$, and obeys $v \le 0$ on $\partial\D$. If
+$M = \sup_{\overline{\D}} v > 0$, then $K = \{z \in \overline{\D} : v(z) = M\}$ is
+nonempty, compact, and contained in $\D$. Pick $z_0 \in K$ maximizing $|z_0|$ and put
+$\rho = (1 - |z_0|)/2 > 0$. The outward radial point on $\partial D(z_0, \rho)$ has
+modulus $|z_0| + \rho > |z_0|$, so $v < M$ there and, by upper semicontinuity,
+$v \le M - \eta$ ($\eta > 0$) on an open arc of $\partial D(z_0, \rho)$, while $v \le M$
+throughout $\partial D(z_0, \rho)$. Thus the circle average of $v$ on
+$\partial D(z_0, \rho)$ is strictly less than $M = v(z_0)$, a contradiction.
+
+For~(2), upper semicontinuity on compact $\partial\D$ ensures that $f|_{\partial\D}$ is
+bounded above and Borel measurable, hence integrable. The Baire infimal convolutions
+$g_m(\theta) = \sup_{\zeta \in \partial\D} (f(\zeta) - m |e^{i\theta} - \zeta|)$
+($m \ge 1$) are finite, $m$-Lipschitz, $2\pi$-periodic, nonincreasing, and decrease
+pointwise to $f(e^{i\theta})$ by upper semicontinuity. Applying~(1) to each $g_m$ and
+passing to $m \to \infty$ by dominated convergence yields~\eqref{eq:poisson-maj}.
+\end{proof}
+
+\subsection{Layer-cake domination and cyclic minimal arc covering}
+
+\begin{lemma}[Domination by centered circular averages]\label{lem:layer-cake}
+Let $h : \R \to [0, \infty)$ be $2\pi$-periodic and locally integrable. For all
+$r \in [0, 1)$ and $\theta \in \R$,
+\begin{equation}\label{eq:layer-cake}
+  \frac{1}{2\pi} \int_0^{2\pi} P_r(\theta - \varphi)\, h(\varphi)\, d\varphi
+  \le \sup_{0 < t \le \pi} \frac{1}{2 t} \int_{\theta - t}^{\theta + t} h(\varphi)\, d\varphi.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Let $M$ be the right-hand side of~\eqref{eq:layer-cake}, assuming $M < \infty$. By
+periodicity and evenness of $P_r$, $\int_0^{2\pi} P_r(\theta - \varphi) h(\varphi)\,
+d\varphi = \int_0^\pi P_r(s)\bigl(h(\theta + s) + h(\theta - s)\bigr)\, ds$. Since
+$P_r'(s) = -2 r(1 - r^2) \sin s / D_r(s)^2 \le 0$ on $[0, \pi]$, writing
+$P_r(s) = P_r(\pi) + \int_s^\pi (-P_r'(t))\, dt$ and applying Tonelli's theorem gives
+\begin{align*}
+  \int_0^\pi P_r(s)\bigl(h(\theta + s) + h(\theta - s)\bigr)\, ds
+  &= P_r(\pi) \int_{\theta - \pi}^{\theta + \pi} h(\varphi)\, d\varphi
+    + \int_0^\pi (-P_r'(t)) \left(\int_{\theta - t}^{\theta + t} h(\varphi)\, d\varphi\right) dt \\
+  &\le M\left(2\pi P_r(\pi) + \int_0^\pi 2 t (-P_r'(t))\, dt\right)
+  = M \int_{-\pi}^\pi P_r(s)\, ds = 2\pi M,
+\end{align*}
+reversing the same identity for $h \equiv 1$. Dividing by $2\pi$ yields~\eqref{eq:layer-cake}.
+\end{proof}
+
+\begin{lemma}[Cyclic arc covering with multiplicity $2$]\label{lem:covering}
+Let $h : \R \to [0, \infty)$ be $2\pi$-periodic and locally integrable, let $\lambda > 0$,
+and set
+\[
+  \Omega_\lambda = \left\{\theta \in \R : \exists t \in (0, \pi],\;
+    \frac{1}{2 t} \int_{\theta - t}^{\theta + t} h(\varphi)\, d\varphi > \lambda\right\}.
+\]
+Then $|\Omega_\lambda \cap [0, 2\pi)| \le (2/\lambda) \int_0^{2\pi} h(\varphi)\, d\varphi$.
+\end{lemma}
+
+\begin{proof}
+We may assume $\int_0^{2\pi} h < \pi \lambda$, as otherwise $(2/\lambda) \int_0^{2\pi} h
+\ge 2\pi$. Let $K \subseteq \Omega_\lambda \cap [0, 2\pi)$ be compact and cover $K$ by
+open intervals $I_j = (\theta_j - t_j, \theta_j + t_j)$ ($1 \le j \le m$) with
+$\theta_j \in [0, 2\pi)$, $t_j \in (0, \pi]$, and $\int_{I_j} h > 2 \lambda t_j$; then
+$2 t_j < \lambda^{-1} \int_0^{2\pi} h < \pi$. Write $\widetilde{I}_j = \bigcup_{k \in \Z}
+(I_j + 2\pi k)$ and pass to an inclusion-minimal index set $S \subseteq \{1, \dots, m\}$
+whose periodic arcs $\{\widetilde{I}_j : j \in S\}$ still cover $K$. We claim
+$\sum_{j \in S} \mathbf{1}_{\widetilde{I}_j}(\varphi) \le 2$ for every $\varphi \in \R$
+(\leandecl{cyclic\_minimal\_multiplicity\_le\_two}{4167}). Indeed, if $\varphi_0$ lay in
+three distinct periodic arcs $\widetilde{I}_{j_1}, \widetilde{I}_{j_2},
+\widetilde{I}_{j_3}$ ($j_\ell \in S$), unique $2\pi \Z$-translates of $I_{j_1}, I_{j_2},
+I_{j_3}$ would be open intervals $(a_1, b_1), (a_2, b_2), (a_3, b_3)$ of length $< \pi$
+containing $\varphi_0$. Choosing $\ell_-$ minimizing $a_\ell$, $\ell_+$ maximizing
+$b_\ell$, and $\ell_0 \in \{1, 2, 3\} \setminus \{\ell_-, \ell_+\}$ gives
+$(a_{\ell_0}, b_{\ell_0}) \subseteq (a_{\ell_-}, b_{\ell_-}) \cup (a_{\ell_+}, b_{\ell_+})$
+and thus $\widetilde{I}_{j_{\ell_0}} \subseteq \widetilde{I}_{j_{\ell_-}} \cup
+\widetilde{I}_{j_{\ell_+}}$, contradicting minimality of $S$. Hence
+\[
+  |K| \le \sum_{j \in S} \bigl|[0, 2\pi) \cap \widetilde{I}_j\bigr|
+  = \sum_{j \in S} 2 t_j
+  \le \frac{1}{\lambda} \sum_{j \in S} \int_{[0, 2\pi) \cap \widetilde{I}_j} h(\varphi)\, d\varphi
+  \le \frac{2}{\lambda} \int_0^{2\pi} h(\varphi)\, d\varphi,
+\]
+and inner regularity of Lebesgue measure on open $\Omega_\lambda$ finishes the proof.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:weak}]
+Set $E_\lambda = \{\theta \in [0, 2\pi) : U_\lambda(f, \theta) \ge 1\}$. Using the
+sequence $g_m$ from Lemma~\ref{lem:poisson-maj}(2), for any $\mu \in (0, \lambda)$ and
+$\theta \in E_\lambda$ there exists $y_0 \in (0, 1)$ with $\mu < \lambda \le
+f(y_0 e^{i\theta}) \le H_{g_m}(y_0 e^{i\theta})$, so Lemma~\ref{lem:layer-cake} places
+$\theta$ in $\Omega_\mu(g_m) \cap [0, 2\pi)$. Monotonicity of measure and
+Lemma~\ref{lem:covering} yield $|E_\lambda| \le (2/\mu) \int_0^{2\pi} g_m$; letting
+$\mu \uparrow \lambda$ and then $m \to \infty$ gives~\eqref{eq:weak2}.
+\end{proof}
+
+\subsection{Exact constant duality}
+
+\begin{proof}[Proof of Theorem~\ref{thm:duality}]
+All three sets in~\eqref{eq:consts} are nonempty and bounded above by $2$ (by
+Lemmas~\ref{lem:layer-cake}--\ref{lem:covering} for $C_{\mathrm{P}}$ and
+Theorem~\ref{thm:weak} for $C_1$ and $C_1^{\mathrm{sm}}$). We prove
+$2\pi/(2\pi - 1/50) \le C_1^{\mathrm{sm}} \le C_1 \le C_{\mathrm{P}} \le
+C_1^{\mathrm{sm}} \le 2$.
+
+First, applying Theorem~\ref{thm:smooth} with $\lambda = 1$ and $\tau \in (0, 1/1000]$
+gives $C_1^{\mathrm{sm}} \ge 2\pi(1 - \tau)/(2\pi - 1/50)$, and letting $\tau \downarrow 0$
+yields $C_1^{\mathrm{sm}} \ge 2\pi/(2\pi - 1/50)$. Second, $C_1^{\mathrm{sm}} \le C_1$
+holds by set inclusion. Third, given open $U \supseteq \overline{\D}$, subharmonic
+$f : U \to [0, \infty)$ with $I(f) = \int_0^{2\pi} f(e^{i\theta})\, d\theta > 0$, and
+$\lambda > 0$, take $g_m$ from Lemma~\ref{lem:poisson-maj}(2). Then
+$\int_0^{2\pi} g_m \ge I(f) > 0$, and every $\theta \in [0, 2\pi)$ with
+$U_\lambda(f, \theta) \ge 1$ has $y_0 \in (0, 1)$ with $\lambda \le f(y_0 e^{i\theta})
+\le H_{g_m}(y_0 e^{i\theta}) \le (P_* g_m)(\theta)$, so
+$\lambda |\{U_\lambda(f, \cdot) \ge 1\}| \big/ \int_0^{2\pi} g_m \le C_{\mathrm{P}}$;
+letting $m \to \infty$ proves $C_1 \le C_{\mathrm{P}}$.
+
+Fourth, to show $C_{\mathrm{P}} \le C_1^{\mathrm{sm}}$, let $g \ge 0$ be continuous and
+$2\pi$-periodic with $I(g) = \int_0^{2\pi} g > 0$, let $\lambda > 0$, put
+$A_\lambda = \{\theta \in [0, 2\pi) : (P_* g)(\theta) \ge \lambda\}$, and fix any
+$\varepsilon \in (0, \min(\lambda, 1))$. For every $\theta \in A_\lambda$ there exists
+$r \in (0, 1)$ with $H_g(r e^{i\theta}) \ge \lambda - \varepsilon/4$ (using continuity at
+$r = 0$ if $H_g(0) \ge \lambda$), so $A_\lambda = \bigcup_{m = 0}^\infty B_m$ where
+\[
+  B_m = \Bigl\{\theta \in [0, 2\pi) : \exists r \in \bigl[\tfrac{1}{m + 3},
+    1 - \tfrac{1}{m + 3}\bigr],\; H_g(r e^{i\theta}) \ge \lambda - \tfrac{\varepsilon}{4}\Bigr\}.
+\]
+For each $m \in \N$, set $\rho_m = 1 - \frac{1}{2(m + 3)} \in (1 - \frac{1}{m + 3}, 1)$.
+By uniform continuity of $g$, choose a partition mesh $K \ge 1$ so fine that the
+piecewise-constant upper step approximation $g_K(\varphi) = g(2\pi j/K) + \varepsilon/4$
+on $[2\pi j/K, 2\pi(j + 1)/K)$ satisfies $g(\varphi) \le g_K(\varphi) \le g(\varphi) +
+\varepsilon/2$ for all $\varphi \in [0, 2\pi]$, and form the holomorphic arc sum
+$F_m(z) = \sum_{j = 0}^{K - 1} \bigl(g(2\pi j/K) + \varepsilon/4\bigr)
+A_{2\pi j/K,\, 2\pi(j + 1)/K}(\rho_m z)$ on $D(0, \rho_m^{-1})$. Then
+$\RePart F_m(y e^{i\theta}) \ge H_g(\rho_m y e^{i\theta}) + \varepsilon/8$ on
+$\overline{\D}$ and $0 < \int_0^{2\pi} \RePart F_m(e^{i\theta})\, d\theta \le I(g) +
+\pi \varepsilon$. Choosing $\eta_m > 0$ with $\eta_m (m + 3) \le \varepsilon/8$ and
+$\eta_s \in (0, 1)$ small enough that $(1 - \eta_s)(\lambda - \varepsilon/4 - \eta_s) \ge
+\lambda - \varepsilon$, Lemma~\ref{lem:smooth-lift} (with $\delta = \eta_s^2$) yields a
+$C^\infty$ nonnegative subharmonic function $f_m$ on $D(0, (1 + \rho_m^{-1})/2)$ with
+$f_m(0) = 0$ and $0 < \int_0^{2\pi} f_m(e^{i\theta})\, d\theta \le I(g) +
+\pi \varepsilon$ (as $\RePart F_m > 0$ on $\partial\D$). For $\theta \in B_m$ with
+witness $r \in [\frac{1}{m + 3}, 1 - \frac{1}{m + 3}]$, setting $y = r/\rho_m \in
+[\frac{1}{m + 3}, 1)$ gives $\rho_m y = r$, $\log y \ge -(m + 3)$, and
+$\RePart F_m(y e^{i\theta}) + \eta_m \log y \ge \lambda - \varepsilon/4$, hence
+$f_m(y e^{i\theta}) \ge \lambda - \varepsilon$ and $U_{\lambda - \varepsilon}(f_m, \theta)
+\ge 1$. Consequently $(\lambda - \varepsilon)|B_m| / (I(g) + \pi \varepsilon) \le
+C_1^{\mathrm{sm}}$; letting $m \to \infty$ by upward continuity of measure and then
+$\varepsilon \downarrow 0$ yields $\lambda |A_\lambda| / I(g) \le C_1^{\mathrm{sm}}$ and
+thus $C_{\mathrm{P}} \le C_1^{\mathrm{sm}}$.
+\end{proof}
+
+\begin{remark}[Classical maximal constants and open questions]\label{rem:constants}
+The bound $C_1 = C_{\mathrm{P}} \le 2$ in Theorems~\ref{thm:weak}--\ref{thm:duality}
+matches the sharp weak-type $(1, 1)$ norm of the uncentered Hardy--Littlewood maximal
+operator (cf.~Stein~\cite[Ch.~I, Thm.~1]{Ste70}), obtained here via Lemma~\ref{lem:covering};
+it is not sharp for $C_{\mathrm{P}}$. Indeed, Lemma~\ref{lem:layer-cake} bounds $P_*$
+pointwise by the centered circular maximal operator $M_{\T}$; on $\R$, Melas~\cite{Mel03}
+proved that the centered weak-type $(1, 1)$ constant is $(11 + \sqrt{61})/12 =
+1.56752080\ldots$, while Men\'arguez and Soria~\cite{MS92} developed finite atomic
+discretizations for weak-type $(1, 1)$ convolution maximal operators. Two open problems
+remain: (i)~determine the exact value of $C_1 = C_1^{\mathrm{sm}} = C_{\mathrm{P}} \in
+[2\pi/(2\pi - 1/50), 2]$; and (ii)~decide whether there exists a finite universal constant
+$C_\infty < \infty$ with $\int_0^{2\pi} U_\lambda(f, \theta)\, d\theta \le
+(C_\infty/\lambda) \int_0^{2\pi} f(e^{i\theta})\, d\theta$ for all nonnegative
+subharmonic $f$ on open $U \supseteq \overline{\D}$ and all $\lambda > 0$, and if so
+whether $C_\infty = C_1$.
+\end{remark}
+
+\section{Sharp Constant-$1$ Regimes and Kakutani Circle Walks}\label{sec:positive}
+
+\subsection{Radial and convex classes and optimality of constant $1$}
+
+\begin{proof}[Proof of Theorem~\ref{thm:radial}]
+Let $0 \le r_1 \le r_2 \le 1$. If $r_1 = r_2$ the claim is trivial; if $r_1 < r_2$, then
+$r_2 > 0$ and $f$ equals the constant $f(r_2)$ on $\partial D(0, r_2)$, so the maximum
+principle on $\overline{D}(0, r_2)$ (\leandecl{subharmonic\_max\_principle}{3061}) gives
+$f(r_1) \le f(r_2)$. For $\lambda > 0$ and $\theta \in \R$, any $N \ge 2$ chain
+$0 \le x_0 < y_0 < x_1 < y_1 < 1$ would give $\lambda \le f(y_0 e^{i\theta}) = f(y_0) \le
+f(x_1) = f(x_1 e^{i\theta}) = 0$, so $U_\lambda(f, \theta) \le 1$. If $f(1) < \lambda$,
+then $f(y e^{i\theta}) \le f(1) < \lambda$ on $[0, 1)$, so $U_\lambda(f, \theta) = 0$; if
+$f(1) \ge \lambda$, then $\int_0^{2\pi} U_\lambda(f, \theta)\, d\theta \le 2\pi \le
+\lambda^{-1} \int_0^{2\pi} f(e^{i\theta})\, d\theta$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:convex}]
+Continuity implies upper semicontinuity and circle-integrability. Whenever
+$\overline{D}(z, r) \subseteq U$, convexity gives $f(z) \le \tfrac{1}{2}\bigl(f(z + r
+e^{i\varphi}) + f(z - r e^{i\varphi})\bigr)$, and averaging over $\varphi \in [0, 2\pi]$
+shows that $f$ is subharmonic on $U$. If $0 \le x < y < 1$ with $f(x e^{i\theta}) = 0$ and
+$f(y e^{i\theta}) \ge \lambda > 0$, then for every $s \in [y, 1]$, writing
+$y = (1 - t) x + t s$ with $t = (y - x)/(s - x) \in (0, 1]$ yields $\lambda \le
+f(y e^{i\theta}) \le (1 - t) f(x e^{i\theta}) + t f(s e^{i\theta}) = t f(s e^{i\theta})
+\le f(s e^{i\theta})$. Choosing $s = x_1 > y_0$ excludes $N \ge 2$, so
+$U_\lambda(f, \theta) \in \{0, 1\}$, and choosing $s = 1$ gives $U_\lambda(f, \theta) \le
+\lambda^{-1} f(e^{i\theta})$ pointwise; integrating over $[0, 2\pi)$ proves~\eqref{eq:mo}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:sharp}]
+Put $c_+ = \max(c, 0) \in [0, 1)$, $\alpha = 2\lambda/(1 + c_+) > \lambda$, and
+$f(z) = \alpha |z|$. Then $f$ is continuous, convex on $\C$, nonnegative, radial, and
+(by Theorem~\ref{thm:convex}) subharmonic on $\C$. For every $\theta \in \R$, taking
+$x_0 = 0$ and $y_0 = (1 + \lambda/\alpha)/2 \in (0, 1)$ gives $f(0) = 0$ and
+$f(y_0 e^{i\theta}) = (\alpha + \lambda)/2 > \lambda$, so $U_\lambda(f, \theta) = 1$ by
+Theorem~\ref{thm:radial}. Hence $(c/\lambda) \int_0^{2\pi} f(e^{i\theta})\, d\theta =
+2\pi c \alpha/\lambda \le 2\pi c_+ \alpha/\lambda < 2\pi = \int_0^{2\pi}
+U_\lambda(f, \theta)\, d\theta$.
+\end{proof}
+
+\subsection{Isotropic Kakutani circle-step walks}
+For $v = (v_0, \dots, v_n) \in \R^{n + 1}$ and $\lambda > 0$, the discrete
+$[0, \lambda]$-upcrossing count $U_\lambda^{\mathrm{seq}}(v) \in \N$
+(\leandecl{seqUpcrossings}{128}, via \leandecl{HasSeqUpcrossings}{123}) is the supremum
+(and attained maximum, since $2 N \le n + 1$) of $N \in \N$ admitting
+$0 \le s_0 < t_0 < \dots < s_{N - 1} < t_{N - 1} \le n$ with $v_{s_j} = 0$ and
+$v_{t_j} \ge \lambda$. Define Doob's predictable holding indicator
+$h_k(v) \in \{0, 1\}$ (\leandecl{doobHold}{5700}, \leandecl{doobHoldInd}{5867}) and
+greedy counter $c_k(v) \in \N$ (\leandecl{doobCount}{5712}) by
+$h_0(v) = \mathbf{1}_{\{v_0 = 0\}}$, $c_0(v) = 0$, and for $0 \le k < n$:
+if $h_k(v) = 1$ and $v_{k + 1} \ge \lambda$, set $(h_{k + 1}, c_{k + 1}) = (0, c_k + 1)$;
+if $h_k(v) = 1$ and $v_{k + 1} < \lambda$, set $(h_{k + 1}, c_{k + 1}) = (1, c_k)$;
+if $h_k(v) = 0$ and $v_{k + 1} = 0$, set $(h_{k + 1}, c_{k + 1}) = (1, c_k)$; and
+if $h_k(v) = 0$ and $v_{k + 1} \ne 0$, set $(h_{k + 1}, c_{k + 1}) = (0, c_k)$.
+
+\begin{lemma}[Pathwise Doob upcrossing bound]\label{lem:doob}
+Let $\lambda > 0$ and $v = (v_0, \dots, v_n) \in [0, \infty)^{n + 1}$. Each pair
+$(h_k(v), c_k(v))$ depends only on $(v_0, \dots, v_k)$, the discrete upcrossing count obeys $U_\lambda^{\mathrm{seq}}(v) \le c_n(v)$
+\textup{(}proved in \leandecl{seqUpcrossings\_le\_doobCount\_of\_pos}{5797}\textup{)},
+and \textup{(}\leandecl{doob\_telescoping\_le}{5723}\textup{)}
+\begin{equation}\label{eq:doob}
+  \lambda\, c_n(v) + \sum_{k = 0}^{n - 1} \bigl(1 - h_k(v)\bigr)(v_{k + 1} - v_k)
+  \le v_n.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Given $0 \le s_0 < t_0 < \dots < s_{N - 1} < t_{N - 1} \le n$ with $v_{s_j} = 0$ and
+$v_{t_j} \ge \lambda$, induction on $j$ yields $c_{t_j}(v) \ge j + 1$: since
+$v_{s_j} = 0 < \lambda$, the transition rule enforces $h_{s_j}(v) = 1$, and between $s_j$
+and $t_j$ either $c$ increments before $t_j$ or $h$ stays $1$ through $t_j - 1$ and $c$
+increments at $t_j$. Hence $N \le c_n(v)$ and $U_\lambda^{\mathrm{seq}}(v) \le c_n(v)$.
+
+Next, induction on $m \in \{0, \dots, n\}$ proves $\lambda c_m(v) + h_m(v) v_m \le
+\sum_{k = 0}^{m - 1} h_k(v)(v_{k + 1} - v_k)$: at $m = 0$ both sides vanish, and in the
+four transition cases from $m$ to $m + 1$ the left and right increments are
+$(\lambda - v_m,\, v_{m + 1} - v_m)$, $(v_{m + 1} - v_m,\, v_{m + 1} - v_m)$, $(0, 0)$,
+and $(0, 0)$. Setting $m = n$, adding $\sum_{k = 0}^{n - 1} (1 - h_k(v))(v_{k + 1} - v_k)
+= v_n - v_0 - \sum_{k = 0}^{n - 1} h_k(v)(v_{k + 1} - v_k)$, and using
+$v_0 + h_n(v) v_n \ge 0$ gives~\eqref{eq:doob} (cf.~Doob~\cite[Ch.~VII, Thm.~3.3]{Doo53}).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:kakutani}]
+Each factor $\nu = (2\pi)^{-1}\, d\theta|_{(0, 2\pi]}$ is a probability measure on $\R$,
+so $\mu_n = \nu^{\otimes n}$ is a probability measure on $\R^n$. By induction on $k$,
+$|Z_k(\omega)| \le 1$ (as $|Z_{k + 1}| \le |Z_k| + (1 - |Z_k|) = 1$;
+\leandecl{kakutaniWalk\_mem\_closedBall}{5955}) and $\omega \mapsto Z_k(\omega)$ is
+continuous (\leandecl{kakutaniWalk\_continuous}{5982}) and depends only on
+$(\omega_0, \dots, \omega_{k - 1})$. Since $f|_{\overline{\D}}$ is nonnegative, bounded,
+and Borel measurable, each $V_k = f \circ Z_k$ is bounded and $\mu_n$-integrable, and
+$1 - h_k \in \{0, 1\}$ is Borel measurable in $(\omega_0, \dots, \omega_{k - 1})$
+(\leandecl{doobHoldInd\_measurable}{5889}). Factoring $\mu_n$ at coordinate $k$ by
+Fubini's theorem yields
+\begin{align*}
+  &\int (1 - h_k)(V_{k + 1} - V_k)\, d\mu_n \\
+  &\qquad = \int (1 - h_k(\omega'))\left(\frac{1}{2\pi} \int_0^{2\pi}
+    f\bigl(Z_k(\omega') + \rho_k(Z_k(\omega')) e^{i\varphi}\bigr)\, d\varphi
+    - f(Z_k(\omega'))\right) d\mu_k(\omega') \ge 0,
+\end{align*}
+since the inner difference vanishes when $\rho_k(Z_k) = 0$ and is nonnegative by
+subharmonicity on $\overline{D}(Z_k, \rho_k(Z_k)) \subseteq \overline{\D} \subseteq U$
+when $\rho_k(Z_k) > 0$. Integrating~\eqref{eq:doob} therefore gives
+$\lambda \int U_\lambda^{\mathrm{seq}}(f \circ Z)\, d\mu_n \le \int f(Z_n)\, d\mu_n$
+(\leandecl{kakutani\_predictable\_sum\_le}{6008}).
+
+Finally, take $g_m \downarrow f(e^{i\cdot})$ from Lemma~\ref{lem:poisson-maj}(2), so
+$f(Z_n) \le H_{g_m}(Z_n)$. For any $z \in \overline{\D}$ and $r \in [0, 1 - |z|]$, one
+has $(2\pi)^{-1} \int_0^{2\pi} H_{g_m}(z + r e^{i\varphi})\, d\varphi = H_{g_m}(z)$
+(trivially for $r = 0$, and for $r > 0$ by applying the circle-mean equality on
+$\partial D(s z, s r) \subset \D$ as $s \uparrow 1$ using uniform continuity of $H_{g_m}$
+on $\overline{\D}$). Fubini induction yields $\int H_{g_m}(Z_n)\, d\mu_n = H_{g_m}(0) =
+(2\pi)^{-1} \int_0^{2\pi} g_m$; letting $m \to \infty$ by dominated convergence gives
+$\int f(Z_n)\, d\mu_n \le (2\pi)^{-1} \int_0^{2\pi} f(e^{i\theta})\, d\theta$
+(\leandecl{kakutani\_terminal\_expect\_le}{6358}), and multiplying by $2\pi/\lambda$
+yields~\eqref{eq:kakutani}.
+\end{proof}
+
+\section{Formal Verification in Lean 4}\label{sec:lean}
+
+The complete development is formalized in \texttt{Mathoverflow464399.lean} (6,801 lines,
+namespace \texttt{Mathoverflow464399}) for Lean~4 (\texttt{v4.35.0-rc2}) over three
+Mathlib imports:
+\begin{itemize}[leftmargin=1.8em]
+\item \texttt{Mathlib.Analysis.SpecialFunctions.Integrals.PosLogEqCircleAverage},
+\item \texttt{Mathlib.Analysis.SpecialFunctions.SmoothTransition}, and
+\item \texttt{Mathlib.MeasureTheory.Integral.CircleAverage}.
+\end{itemize}
+The file compiles with zero warnings under the Mathlib standard linter set at default
+heartbeat limits, with zero \texttt{sorry}, zero custom axioms, and sole reliance on the
+three standard Lean axioms (\texttt{propext}, \texttt{Classical.choice}, and
+\texttt{Quot.sound}), verified via \texttt{\#print axioms} and \texttt{comparator} across
+all nine exported theorems. All 113 auxiliary declarations (8~definitions and
+105~lemmas) are marked \texttt{private}; Table~\ref{tab:decls} lists all 21 public
+declarations (12~tactic-free definitions and 9~theorems) with their exact line numbers.
+
+\newpage
+
+\begin{table}[ht]
+\centering
+\caption{Public interface of \texttt{Mathoverflow464399.lean}.}\label{tab:decls}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}llrl@{}}
+\toprule
+Declaration & Kind & Line & Role \\
+\midrule
+\texttt{SubharmonicOn} & \texttt{def} & \texttt{\#L60} &
+  USC sub-mean-value on open $U \subseteq \C$ \\
+\texttt{HasRadialUpcrossings} & \texttt{def} & \texttt{\#L67} &
+  $N$ radial $[0, \lambda]$-upcrossings at angle $\theta$ \\
+\texttt{radialUpcrossings} & \texttt{def} & \texttt{\#L76} &
+  Radial count $U_\lambda(f, \theta) \in [0, \infty]$ \\
+\texttt{poissonDiskKernel} & \texttt{def} & \texttt{\#L80} &
+  Poisson kernel $P_r(\psi)$ on $\D$ \\
+\texttt{poissonRadialMax} & \texttt{def} & \texttt{\#L84} &
+  Poisson radial maximal operator $P_*$ \\
+\texttt{poissonWeakConst} & \texttt{def} & \texttt{\#L90} &
+  Weak-type $(1, 1)$ norm $C_{\mathrm{P}}$ of $P_*$ \\
+\texttt{firstUpcrossingConst} & \texttt{def} & \texttt{\#L101} &
+  Sharp first-upcrossing constant $C_1$ \\
+\texttt{smoothFirstUpcrossingConst} & \texttt{def} & \texttt{\#L111} &
+  Smooth first-upcrossing constant $C_1^{\mathrm{sm}}$ \\
+\texttt{HasSeqUpcrossings} & \texttt{def} & \texttt{\#L123} &
+  $N$ discrete $[0, \lambda]$-upcrossings of $v$ \\
+\texttt{seqUpcrossings} & \texttt{def} & \texttt{\#L128} &
+  Discrete count $U_\lambda^{\mathrm{seq}}(v) \in \N$ \\
+\texttt{kakutaniWalk} & \texttt{def} & \texttt{\#L132} &
+  Circle-step trajectory $Z_0, \dots, Z_n$ \\
+\texttt{angleProductMeasure} & \texttt{def} & \texttt{\#L145} &
+  Product law $((2\pi)^{-1}\, d\theta|_{(0, 2\pi]})^{\otimes n}$ \\
+\texttt{smooth\_counterexample\_all\_lambda} & \texttt{theorem} & \texttt{\#L1713} &
+  Thm.~\ref{thm:smooth} ($C^\infty$ dipole, all $\lambda > 0$) \\
+\texttt{mathoverflow\_464399} & \texttt{theorem} & \texttt{\#L2083} &
+  Cor.~\ref{cor:mo} (disproof of Question~\ref{q:mo}) \\
+\texttt{harmonic\_posPart\_counterexample\_all\_lambda} & \texttt{theorem} &
+  \texttt{\#L2435} & Thm.~\ref{thm:harm} ($(\RePart F)^+$, $\RePart F(0) = 0$) \\
+\texttt{first\_upcrossing\_measure\_le} & \texttt{theorem} & \texttt{\#L4673} &
+  Thm.~\ref{thm:weak} (weak-type $(1, 1)$ bound $2$) \\
+\texttt{first\_upcrossing\_const\_duality} & \texttt{theorem} & \texttt{\#L5232} &
+  Thm.~\ref{thm:duality} ($C_1^{\mathrm{sm}} = C_1 = C_{\mathrm{P}}$) \\
+\texttt{radial\_subharmonic\_upcrossing\_le} & \texttt{theorem} & \texttt{\#L5463} &
+  Thm.~\ref{thm:radial} (constant $1$, radial class) \\
+\texttt{convex\_subharmonic\_upcrossing\_le} & \texttt{theorem} & \texttt{\#L5523} &
+  Thm.~\ref{thm:convex} (constant $1$, convex class) \\
+\texttt{constant\_one\_sharp} & \texttt{theorem} & \texttt{\#L5641} &
+  Thm.~\ref{thm:sharp} (failure of all $c < 1$) \\
+\texttt{kakutani\_walk\_upcrossing\_le} & \texttt{theorem} & \texttt{\#L6608} &
+  Thm.~\ref{thm:kakutani} (constant $1$, Kakutani walks) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{9}
+
+\bibitem{Ano24}
+\texttt{an\_ordinary\_mathematician}, \emph{Upcrossing lemma and subharmonic functions},
+MathOverflow question~464399 (asked February~18, 2024; edited February~18, 2024),
+\url{https://mathoverflow.net/questions/464399}.
+
+\bibitem{Doo53}
+J.~L. Doob, \emph{Stochastic Processes}, John Wiley \& Sons, Inc., New York, 1953.
+
+\bibitem{Doo84}
+J.~L. Doob, \emph{Classical Potential Theory and Its Probabilistic Counterpart},
+Grundlehren der Mathematischen Wissenschaften, vol.~262, Springer-Verlag, New York, 1984,
+\texttt{doi:10.1007/978-1-4612-5208-5}.
+
+\bibitem{HK76}
+W.~K. Hayman and P.~B. Kennedy, \emph{Subharmonic Functions}, vol.~1, London Mathematical
+Society Monographs, no.~9, Academic Press, London--New York, 1976.
+
+\bibitem{Kak44}
+S.~Kakutani, \emph{Two-dimensional Brownian motion and harmonic functions}, Proc. Imp.
+Acad. Tokyo \textbf{20} (1944), no.~10, 706--714,
+\texttt{doi:10.3792/pia/1195572706}.
+
+\bibitem{Mel03}
+A.~D. Melas, \emph{The best constant for the centered Hardy--Littlewood maximal
+inequality}, Ann. of Math. (2) \textbf{157} (2003), no.~2, 647--688,
+\texttt{doi:10.4007/annals.2003.157.647}.
+
+\bibitem{MS92}
+M.~T. Men\'arguez and F.~Soria, \emph{Weak type $(1, 1)$ inequalities of maximal
+convolution operators}, Rend. Circ. Mat. Palermo (2) \textbf{41} (1992), no.~3, 342--352,
+\texttt{doi:10.1007/BF02848939}.
+
+\bibitem{Ran95}
+T.~Ransford, \emph{Potential Theory in the Complex Plane}, London Mathematical Society
+Student Texts, vol.~28, Cambridge University Press, Cambridge, 1995,
+\texttt{doi:10.1017/CBO9780511623776}.
+
+\bibitem{Ste70}
+E.~M. Stein, \emph{Singular Integrals and Differentiability Properties of Functions},
+Princeton Mathematical Series, no.~30, Princeton University Press, Princeton, N.J., 1970,
+\texttt{doi:10.1515/9781400883882}.
+
+\end{thebibliography}
+
+\end{document}

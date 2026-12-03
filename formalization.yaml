@@ -1,0 +1,154 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Radial Upcrossing Inequalities for Nonnegative Subharmonic Functions on the Unit Disc (MathOverflow 464399)"
+  description: >-
+    Complete, self-contained Lean 4 resolution of MathOverflow question 464399
+    (posed by user an_ordinary_mathematician on February 18, 2024), together
+    with the companion AMS LaTeX paper in paper/mathoverflow_464399.tex. Over
+    three Mathlib imports, disproves the proposed constant-1 radial [0, lam]-
+    upcrossing inequality for every threshold lam > 0 both via an explicit
+    smooth nonnegative subharmonic family on open discs strictly containing the
+    closed unit disc (achieving ratio tending to 2*pi / (2*pi - 1/50) > 1 via a
+    punctured boundary arc paired with a central Poisson spike, an infinitesimal
+    logarithmic potential, and smooth convex truncation) and via the positive
+    part max(0, Re F) of a holomorphic function F with Re F(0) = 0. Establishes
+    the universal first-upcrossing weak-type (1, 1) inequality with constant 2,
+    proves exact equality between the sharp smooth first-upcrossing constant,
+    the sharp general upper-semicontinuous first-upcrossing constant, and the
+    weak-type (1, 1) norm of the circular Poisson radial maximal operator, and
+    proves sharp constant-1 upcrossing inequalities (with optimality of 1) for
+    radial nonnegative subharmonic functions, continuous convex nonnegative
+    functions, and discrete isotropic Kakutani circle-step walks.
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+
+classification:
+  arxiv: ["math.CV", "math.CA", "math.PR"]
+  msc2020: ["31A05", "42B25", "60G42", "60G46"]
+
+sources:
+  - title: "Radial Upcrossing Inequalities for Nonnegative Subharmonic Functions on the Unit Disc"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/mathoverflow_464399.tex"
+    relationship: "other"
+    note: "Original negative resolution of MathOverflow question 464399 via smooth punctured-arc plus Poisson-spike counterexamples and zero-mean harmonic positive-part counterexamples for every lam > 0, together with the universal first-upcrossing weak-type (1, 1) bound, exact Poisson maximal constant duality, and sharp constant-1 radial, convex, and Kakutani circle-walk theorems; formalized in Mathoverflow464399.lean with AMS paper paper/mathoverflow_464399.{tex,pdf}."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "Upcrossing lemma and subharmonic functions"
+    authors:
+      - "an_ordinary_mathematician"
+    type: "website"
+    location: "https://mathoverflow.net/questions/464399"
+    relationship: "background"
+    note: "Source MathOverflow question 464399 (asked February 18, 2024; edited February 18, 2024), asking whether every nonnegative subharmonic function on an open neighborhood of the closed unit disc satisfies the constant-1 radial [0, lam]-upcrossing inequality and, if not, what valid versions hold."
+    license: "CC-BY-SA-4.0"
+    author_endorsement: "not-contacted"
+
+status:
+  scope: >-
+    Complete, self-contained proof over three Mathlib imports of all nine
+    exported theorems: (1) smooth_counterexample_all_lambda (smooth nonnegative
+    subharmonic counterexamples for all lam > 0 and tau in (0, 1/1000] with
+    U_lam = 1 everywhere and ratio >= 2*pi*(1 - tau)/(2*pi - 1/50));
+    (2) mathoverflow_464399 (negative answer to MathOverflow question 464399);
+    (3) harmonic_posPart_counterexample_all_lambda (holomorphic positive-part
+    counterexamples max(0, Re F) with Re F(0) = 0 for all lam > 0);
+    (4) first_upcrossing_measure_le (universal first-upcrossing weak-type (1, 1)
+    bound with constant 2); (5) first_upcrossing_const_duality (exact equality
+    smoothFirstUpcrossingConst = firstUpcrossingConst = poissonWeakConst with
+    bounds [2*pi/(2*pi - 1/50), 2]); (6) radial_subharmonic_upcrossing_le;
+    (7) convex_subharmonic_upcrossing_le; (8) constant_one_sharp; and
+    (9) kakutani_walk_upcrossing_le.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini"]
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: "Gemini multi-agent system performing mathematical proof discovery, Lean 4 formalization, independent referee and comparator verification, and companion AMS LaTeX paper authoring."
+      cost:
+        wall_time: "approximately 90 minutes end-to-end"
+        spend_usd: "not tracked"
+        hardware: "cloud compute"
+      prompting_notes: "Problem sourced from MathOverflow question 464399 (February 18, 2024); formalized directly over three Mathlib imports without sorry, decide tactic, native_decide, heartbeat overrides, or custom axioms, and audited independently."
+  spend_usd: "not tracked"
+  notes: "Human author directed problem selection, prior-art verification, and submission review; Gemini agents constructed the smooth and harmonic positive-part counterexamples, proved the first-upcrossing weak-type (1, 1) inequality, constant duality, and constant-1 positive theorems, wrote Mathoverflow464399.lean, and prepared paper/mathoverflow_464399.tex."
+
+fidelity:
+  divergences: >-
+    None. SubharmonicOn formalizes verbatim upper semicontinuity and the circle
+    sub-mean-value inequality on an open set U containing closedBall 0 1;
+    HasRadialUpcrossings and radialUpcrossings formalize verbatim the supremum
+    in ENNReal of N with 0 <= x_0 < y_0 < ... < x_{N-1} < y_{N-1} < 1,
+    f(x_j exp(i theta)) = 0, and f(y_j exp(i theta)) >= lam; and
+    mathoverflow_464399 refutes the exact radial [0, lam]-upcrossing inequality
+    on [0, 2*pi) already for infinitely differentiable nonnegative subharmonic
+    functions with attained finite maximum N = 1 in every direction and for
+    every lam > 0.
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: "Verified via the Lean 4 kernel and comparator across all nine exported theorems (zero sorry, zero decide tactic or native_decide, zero maxHeartbeats overrides, strictly standard axioms propext, Classical.choice, and Quot.sound), verbatim fidelity check against MathOverflow question 464399, independent numerical verification of all Poisson arc and dipole bounds, and programmatic declaration-level alignment check against paper/mathoverflow_464399.tex."
+
+alignment:
+  namespace: "Mathoverflow464399"
+  statements:
+    - source: "Theorem 1.3 (paper/mathoverflow_464399.tex); smooth counterexample family for every lam > 0"
+      lean: "Mathoverflow464399.smooth_counterexample_all_lambda"
+      module: "Mathoverflow464399"
+      status: "proved"
+      note: "Constructs for all lam > 0 and tau in (0, 1/1000] a smooth nonnegative subharmonic function on ball 0 R (R > 1) with f 0 = 0, exact attained maximum U_lam = 1 everywhere, and boundary integral at most lam * (2*pi - 1/50) / (1 - tau)."
+    - source: "Corollary 1.4 (paper/mathoverflow_464399.tex); negative resolution of MathOverflow question 464399"
+      lean: "Mathoverflow464399.mathoverflow_464399"
+      module: "Mathoverflow464399"
+      status: "proved"
+      note: "Refutes the universal constant-1 radial [0, lam]-upcrossing inequality for nonnegative subharmonic functions on open neighborhoods of the closed unit disc."
+    - source: "Theorem 1.5 (paper/mathoverflow_464399.tex); harmonic positive-part counterexamples"
+      lean: "Mathoverflow464399.harmonic_posPart_counterexample_all_lambda"
+      module: "Mathoverflow464399"
+      status: "proved"
+      note: "Exhibits for all lam > 0 a holomorphic function F on ball 0 R (R > 1) with (F 0).re = 0 whose positive part max 0 (F z).re is subharmonic and strictly violates the radial [0, lam]-upcrossing inequality."
+    - source: "Theorem 1.6 (paper/mathoverflow_464399.tex); universal first-upcrossing weak-type (1, 1) inequality"
+      lean: "Mathoverflow464399.first_upcrossing_measure_le"
+      module: "Mathoverflow464399"
+      status: "proved"
+      note: "Bounds the Lebesgue measure of {theta in [0, 2*pi) | 1 <= radialUpcrossings f lam theta} by (2 / lam) times the boundary integral for every nonnegative subharmonic f on open U containing closedBall 0 1."
+    - source: "Theorem 1.7 (paper/mathoverflow_464399.tex); exact weak-type (1, 1) constant duality and two-sided bounds"
+      lean: "Mathoverflow464399.first_upcrossing_const_duality"
+      module: "Mathoverflow464399"
+      status: "proved"
+      note: "Proves smoothFirstUpcrossingConst = firstUpcrossingConst = poissonWeakConst and establishes 2*pi / (2*pi - 1/50) <= firstUpcrossingConst <= 2."
+    - source: "Theorem 1.8 (paper/mathoverflow_464399.tex); radial nonnegative subharmonic functions"
+      lean: "Mathoverflow464399.radial_subharmonic_upcrossing_le"
+      module: "Mathoverflow464399"
+      status: "proved"
+      note: "Proves radial monotonicity on [0, 1], radialUpcrossings <= 1, and the constant-1 radial upcrossing inequality for all radially symmetric nonnegative subharmonic functions."
+    - source: "Theorem 1.9 (paper/mathoverflow_464399.tex); continuous convex nonnegative functions"
+      lean: "Mathoverflow464399.convex_subharmonic_upcrossing_le"
+      module: "Mathoverflow464399"
+      status: "proved"
+      note: "Proves subharmonicity, radialUpcrossings <= 1, and the constant-1 radial upcrossing inequality for all nonnegative continuous convex functions on open convex U containing closedBall 0 1."
+    - source: "Theorem 1.10 (paper/mathoverflow_464399.tex); sharpness of constant 1"
+      lean: "Mathoverflow464399.constant_one_sharp"
+      module: "Mathoverflow464399"
+      status: "proved"
+      note: "Shows that for every c < 1 and lam > 0, a radial continuous convex nonnegative subharmonic function on C strictly violates the radial upcrossing inequality with constant c."
+    - source: "Theorem 1.11 (paper/mathoverflow_464399.tex); isotropic Kakutani circle-step walk inequality"
+      lean: "Mathoverflow464399.kakutani_walk_upcrossing_le"
+      module: "Mathoverflow464399"
+      status: "proved"
+      note: "Establishes the constant-1 discrete [0, lam]-upcrossing inequality for isotropic circle-step walks started at 0 with continuous step radii 0 <= stepRad k z <= 1 - ||z||."
